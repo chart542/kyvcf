@@ -407,6 +407,25 @@
       margin-bottom: 12px;
     }
     .add-colleague-row input { flex: 1; min-width: 150px; }
+    .dispatch-hint-bar {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--sub);
+      line-height: 1.5;
+    }
+    .dispatch-notice {
+      margin-top: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      min-height: 18px;
+      color: var(--sub);
+    }
+    .dispatch-notice.error { color: var(--danger); }
+    .dispatch-notice.success { color: var(--success); }
 
     /* Form Controls */
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -835,8 +854,15 @@
             </label>
             <button type="button" class="btn btn-sm btn-ghost" id="savePastedColleaguesBtn">＋ 記住輸入框內 Email</button>
           </div>
-          <button type="button" class="btn btn-brand" id="buildEmlBtn">📨 一鍵產生舊版 Outlook 寄信草稿 (.eml)</button>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-outline" id="buildEmltplBtn">🍎 Mac Outlook 範本 (.emltpl)</button>
+            <button type="button" class="btn btn-brand" id="buildEmlBtn">📨 產生 Outlook 草稿 (.eml)</button>
+          </div>
         </div>
+        <div class="dispatch-hint-bar">
+          💡 <strong>寄送方式</strong>：Windows 舊版 Outlook 雙擊 <code>.eml</code> 即可直接編輯寄出；Mac 舊版 Outlook 開啟 <code>.eml</code> 後點工具列「轉寄」或上方選單「訊息 → 重新傳送」即可帶全附件寄出（或改下載 <code>.emltpl</code>，於 Mac Outlook 點「檔案 → 新增 → 從範本建立郵件」開啟成草稿）。
+        </div>
+        <div class="dispatch-notice" id="dispatchNotice"></div>
       </div>
     </section>
 
@@ -1153,7 +1179,11 @@
     }
 
     function saveRules() {
-      localStorage.setItem(KEYS.rules, JSON.stringify(currentRules));
+      try {
+        localStorage.setItem(KEYS.rules, JSON.stringify(currentRules));
+      } catch (e) {
+        console.warn("無法寫入 localStorage 規則：", e);
+      }
       updateRuleBadges();
     }
 
@@ -1168,7 +1198,11 @@
     }
 
     function saveColleagues() {
-      localStorage.setItem(KEYS.colleagues, JSON.stringify(colleagues));
+      try {
+        localStorage.setItem(KEYS.colleagues, JSON.stringify(colleagues));
+      } catch (e) {
+        console.warn("無法寫入 localStorage 常用收件人：", e);
+      }
     }
 
     function structuredCloneObj(obj) {
@@ -1271,33 +1305,66 @@
       return { base: text, ext: extClean };
     }
 
-    function normalizeRawCard(raw, pageNum = 1) {
-      const { postal, addr } = splitZipAndAddress(raw.postal_code, raw.address);
-      const { base: workBase, ext: workExt } = splitWorkPhoneAndExt(raw.work_phone, raw.work_ext);
-      return {
-        last_name: String(raw.last_name || "").trim(),
-        first_name: String(raw.first_name || "").trim(),
-        english_name: String(raw.english_name || "").trim(),
-        company: String(raw.company || "").trim(),
-        company_short: String(raw.company_short || "").trim(),
-        department: String(raw.department || "").trim(),
-        title: String(raw.title || "").trim(),
-        mobile: String(raw.mobile || "").trim(),
+    function normalizeRawCard(raw, pageNum = 1, rules = currentRules) {
+      const source = raw && raw._atomic ? raw._atomic : raw || {};
+      const { postal, addr } = splitZipAndAddress(source.postal_code, source.address);
+      const { base: workBase, ext: workExt } = splitWorkPhoneAndExt(source.work_phone, source.work_ext);
+      const atomic = {
+        last_name: String(source.last_name || "").trim(),
+        first_name: String(source.first_name || "").trim(),
+        english_name: String(source.english_name || "").trim(),
+        company: String(source.company || "").trim(),
+        company_short: String(source.company_short || "").trim(),
+        department: String(source.department || "").trim(),
+        title: String(source.title || "").trim(),
+        mobile: String(source.mobile || "").trim(),
         work_phone: workBase,
         work_ext: workExt,
-        fax: String(raw.fax || "").trim(),
-        email: String(raw.email || "").trim(),
-        website: String(raw.website || "").trim(),
+        fax: String(source.fax || "").trim(),
+        email: String(source.email || "").trim(),
+        website: String(source.website || "").trim(),
         postal_code: postal,
         address: addr,
-        notes: String(raw.notes || "").trim(),
-        box_2d: Array.isArray(raw.box_2d) && raw.box_2d.length === 4 ? raw.box_2d.map(Number) : [0, 0, 1000, 1000],
-        rotate_deg: Number(raw.rotate_deg) || 0,
-        photo: String(raw.photo || pageNum || "1").trim(),
-        _selected: raw._selected !== undefined ? Boolean(raw._selected) : true,
-        _avatarBase64: raw._avatarBase64 || "",
-        _avatarUrl: raw._avatarUrl || ""
+        notes: String(source.notes || "").trim()
       };
+      const box2d = Array.isArray(raw?.box_2d) && raw.box_2d.length === 4 ? raw.box_2d.map(Number) : [0, 0, 1000, 1000];
+      return {
+        _atomic: atomic,
+        out: composeVcardFields(atomic, rules || DEFAULT_RULES),
+        box_2d: box2d,
+        rotate_deg: Number(raw?.rotate_deg) || 0,
+        photo: String(raw?.photo || pageNum || "1").trim(),
+        _selected: raw?._selected !== undefined ? Boolean(raw._selected) : true,
+        _avatarBase64: raw?._avatarBase64 || "",
+        _avatarUrl: raw?._avatarUrl || "",
+        _avatarDirty: false
+      };
+    }
+
+    function computeDisplayFnFromOut(out, rawAtomic, rules) {
+      const ln = String(out.last_name || "").trim();
+      const fnPart = String(out.first_name || "").trim();
+      if (rules && rules.fnMode === "custom" && rawAtomic) {
+        const customFn = evalBlocks(rawAtomic, rules.fnBlocks, rules.fnSep);
+        if (customFn) return customFn;
+      }
+      if (ln && fnPart) {
+        const hasCjk = /[\u4e00-\u9fff]/.test(ln + fnPart);
+        return hasCjk ? `${ln}${fnPart}` : `${fnPart} ${ln}`;
+      }
+      return fnPart || ln || out.company || rawAtomic?.company_short || "聯絡人";
+    }
+
+    function recomposeAllCards(rules = currentRules) {
+      for (const card of currentCards) {
+        if (!card._atomic) continue;
+        card.out = composeVcardFields(card._atomic, rules);
+      }
+    }
+
+    function getEffectiveComposed(card, rules = currentRules) {
+      if (card && card.out) return card.out;
+      return composeVcardFields((card && card._atomic) || card || {}, rules);
     }
 
     function splitTaiwanAreaAndLocal(digits) {
@@ -1557,10 +1624,10 @@
       return new Uint8Array(out);
     }
 
-    function buildVcardText(rawCard, rules, formatOverride = null) {
+    function buildVcardText(card, rules, formatOverride = null) {
       const vcfFormat = formatOverride || rules.vcfFormat || "outlook_v21";
-      const composed = composeVcardFields(rawCard, rules);
-      const base64Photo = rules.embedPhoto ? (rawCard._avatarBase64 || null) : null;
+      const composed = getEffectiveComposed(card, rules);
+      const base64Photo = rules.embedPhoto ? (card._avatarBase64 || null) : null;
 
       if (vcfFormat === "outlook_v21") {
         const clean = s => String(s || "").replace(/\r?\n/g, " ").trim();
@@ -1633,7 +1700,7 @@
       const csvCell = v => `"${String(v || "").replace(/"/g, '""')}"`;
       const rows = [headers.map(csvCell).join(",")];
       for (const raw of cards) {
-        const c = composeVcardFields(raw, rules);
+        const c = getEffectiveComposed(raw, rules);
         rows.push([
           c.first_name, c.last_name, c.company, c.department, c.title,
           c.mobile, c.work_phone, c.fax, c.email,
@@ -1652,7 +1719,7 @@
     function makeUniqueVcfFilenames(cards, rules) {
       const counts = new Map();
       return cards.map((card, idx) => {
-        const composed = composeVcardFields(card, rules);
+        const composed = getEffectiveComposed(card, rules);
         const base = sanitizeFilename(composed.fn || `contact_${idx + 1}`);
         const n = (counts.get(base) || 0) + 1;
         counts.set(base, n);
@@ -1809,7 +1876,7 @@
         ""
       ];
       cards.forEach((raw, idx) => {
-        const c = composeVcardFields(raw, rules);
+        const c = getEffectiveComposed(raw, rules);
         const info = [c.company, c.department, c.title].filter(Boolean).join(" / ");
         const contact = [c.mobile, c.work_phone, c.email].filter(Boolean).join(" · ");
         summaryLines.push(`${idx + 1}. ${c.fn}${info ? `（${info}）` : ""}${contact ? ` — ${contact}` : ""}`);
@@ -1820,6 +1887,7 @@
 
       const headers = [
         "X-Unsent: 1",
+        "X-Uniform-Type-Identifier: com.apple.mail-draft",
         "MIME-Version: 1.0",
         `Date: ${new Date().toUTCString()}`
       ];
@@ -2221,6 +2289,8 @@
     const emlIncludeCsv = $("emlIncludeCsv");
     const savePastedColleaguesBtn = $("savePastedColleaguesBtn");
     const buildEmlBtn = $("buildEmlBtn");
+    const buildEmltplBtn = $("buildEmltplBtn");
+    const dispatchNotice = $("dispatchNotice");
     const resultsDiv = $("resultsDiv");
 
     // Modal elements
@@ -2251,6 +2321,14 @@
     function setStatus(msg, type = "") {
       statusText.textContent = msg;
       statusText.className = "status-line" + (type ? " " + type : "");
+    }
+
+    function setDispatchNotice(msg, type = "") {
+      if (dispatchNotice) {
+        dispatchNotice.textContent = msg;
+        dispatchNotice.className = "dispatch-notice" + (type ? " " + type : "");
+      }
+      setStatus(msg, type);
     }
 
     function triggerBlobDownload(blob, filename) {
@@ -2524,7 +2602,7 @@
     }
 
     function renderRulePreview() {
-      const sample = currentCards.length ? currentCards[0] : SAMPLE_RAW_CARD;
+      const sample = currentCards.length ? (currentCards[0]._atomic || currentCards[0]) : SAMPLE_RAW_CARD;
       const vcf = buildVcardText(sample, currentRules, currentRules.vcfFormat);
       const previewLines = vcf.split("\r\n").filter(l => !l.startsWith(" ") && !l.startsWith("PHOTO")).slice(0, 11);
       if (currentRules.embedPhoto) previewLines.push("PHOTO: (已啟用 900×900 白底名片縮圖)");
@@ -2552,6 +2630,7 @@
       saveRules();
       syncRulesModalUI();
       if (currentCards.length) {
+        recomposeAllCards(currentRules);
         if (currentRules.embedPhoto) {
           for (const card of currentCards) {
             await ensureCardAvatar(card);
@@ -2698,7 +2777,12 @@
 
     function syncJsonTextarea() {
       jsonInput.value = JSON.stringify(
-        currentCards.map(({ _selected, _avatarBase64, _avatarUrl, _avatarDirty, ...rest }) => rest),
+        currentCards.map(c => ({
+          ...(c._atomic || c),
+          box_2d: c.box_2d,
+          rotate_deg: c.rotate_deg,
+          photo: c.photo
+        })),
         null,
         2
       );
@@ -2748,26 +2832,81 @@
       });
     }
 
-    addColleagueBtn.addEventListener("click", () => {
-      const name = newColleagueName.value.trim();
-      const email = newColleagueEmail.value.trim();
-      if (!email || !email.includes("@")) {
-        setStatus("⚠️ 請輸入有效的 Email", "error");
+    function extractSingleNameAndEmail(rawName, rawEmail) {
+      let name = String(rawName || "").trim();
+      let emailText = String(rawEmail || "").trim();
+      if (!emailText && name.includes("@")) {
+        emailText = name;
+        name = "";
+      }
+      const angleMatch = emailText.match(/^([^<]*?)<\s*([^>\s]+@[^>\s]+)\s*>$/);
+      if (angleMatch) {
+        if (!name) name = angleMatch[1].trim().replace(/^["']|["']$/g, "");
+        emailText = angleMatch[2].trim();
+      }
+      const valid = parseEmailList(emailText);
+      return { name, email: valid[0] || "" };
+    }
+
+    function handleAddColleague() {
+      const parsed = extractSingleNameAndEmail(newColleagueName.value, newColleagueEmail.value);
+      if (parsed.email) {
+        const lower = parsed.email.toLowerCase();
+        const existing = colleagues.find(c => c.email.toLowerCase() === lower);
+        if (!existing) {
+          colleagues.push({ name: parsed.name || parsed.email.split("@")[0], email: parsed.email });
+          saveColleagues();
+        } else if (parsed.name) {
+          existing.name = parsed.name;
+          saveColleagues();
+        }
+        const toList = parseEmailList(emlToInput.value);
+        if (!toList.some(x => x.toLowerCase() === lower)) {
+          emlToInput.value = [...toList, parsed.email].join("; ");
+        }
+        newColleagueName.value = "";
+        newColleagueEmail.value = "";
+        renderColleagueChips();
+        setDispatchNotice(`✅ 已新增並帶入常用收件人：${parsed.name || parsed.email}`, "success");
         return;
       }
-      if (!colleagues.some(c => c.email.toLowerCase() === email.toLowerCase())) {
-        colleagues.push({ name: name || email.split("@")[0], email });
+
+      const fromBox = parseEmailList(emlToInput.value);
+      if (fromBox.length) {
+        let added = 0;
+        const customName = newColleagueName.value.trim();
+        fromBox.forEach((em, idx) => {
+          if (!colleagues.some(c => c.email.toLowerCase() === em.toLowerCase())) {
+            const label = (fromBox.length === 1 && idx === 0 && customName) ? customName : em.split("@")[0];
+            colleagues.push({ name: label, email: em });
+            added++;
+          }
+        });
         saveColleagues();
+        newColleagueName.value = "";
+        renderColleagueChips();
+        setDispatchNotice(added ? `✅ 已從收件人欄記住 ${added} 位常用收件人` : "收件人欄的 Email 已在常用名單中", "success");
+        return;
       }
-      newColleagueName.value = "";
-      newColleagueEmail.value = "";
-      renderColleagueChips();
+
+      setDispatchNotice("⚠️ 請先在左側「Email」欄輸入有效信箱（如 alex@example.com）再點新增", "error");
+      newColleagueEmail.focus();
+    }
+
+    addColleagueBtn.addEventListener("click", handleAddColleague);
+    [newColleagueName, newColleagueEmail].forEach(inp => {
+      inp.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleAddColleague();
+        }
+      });
     });
 
     savePastedColleaguesBtn.addEventListener("click", () => {
       const list = [...parseEmailList(emlToInput.value), ...parseEmailList(emlCcInput.value)];
       if (!list.length) {
-        setStatus("⚠️ 收件人欄內沒有有效 Email", "error");
+        setDispatchNotice("⚠️ 收件人欄內沒有有效 Email", "error");
         return;
       }
       let added = 0;
@@ -2779,7 +2918,7 @@
       }
       saveColleagues();
       renderColleagueChips();
-      setStatus(added ? `✅ 已新增 ${added} 位常用收件人` : "輸入框內的 Email 皆已在名單中", "success");
+      setDispatchNotice(added ? `✅ 已新增 ${added} 位常用收件人` : "輸入框內的 Email 皆已在名單中", "success");
     });
 
     emlToInput.addEventListener("input", renderColleagueChips);
@@ -2793,7 +2932,11 @@
       if (!currentCards.length) return;
 
       currentCards.forEach((card, idx) => {
-        const composed = composeVcardFields(card, currentRules);
+        if (!card.out && card._atomic) {
+          card.out = composeVcardFields(card._atomic, currentRules);
+        }
+        const composed = getEffectiveComposed(card, currentRules);
+        const atomic = card._atomic || card;
         const cardEl = document.createElement("div");
         cardEl.className = "card contact-card" + (card._selected ? "" : " unchecked");
 
@@ -2827,14 +2970,16 @@
         const titleWrap = document.createElement("div");
         const titleEl = document.createElement("div");
         titleEl.className = "contact-title";
-        titleEl.textContent = composed.fn || `聯絡人 ${idx + 1}`;
         const badgeEl = document.createElement("div");
         badgeEl.className = "vcf-preview-badge";
 
         const refreshCardHeader = () => {
-          const cNow = composeVcardFields(card, currentRules);
+          const cNow = getEffectiveComposed(card, currentRules);
           titleEl.textContent = cNow.fn || `聯絡人 ${idx + 1}`;
-          badgeEl.textContent = `VCF 輸出 → 姓:${cNow.last_name || "（空）"} | 名:${cNow.first_name || "（空）"} | 單位:${cNow.company || "（空）"}${cNow.department ? ` / ${cNow.department}` : ""}${cNow.title ? ` (${cNow.title})` : ""}`;
+          badgeEl.textContent =
+            `VCF 預覽 → 姓:${cNow.last_name || "（空）"} | 名:${cNow.first_name || "（空）"} | ` +
+            `市話:${cNow.work_phone || "（空）"} | 手機:${cNow.mobile || "（空）"} | ` +
+            `單位:${cNow.company || "（空）"}${cNow.department ? ` / ${cNow.department}` : ""}${cNow.title ? ` (${cNow.title})` : ""}`;
         };
         refreshCardHeader();
 
@@ -2864,17 +3009,19 @@
 
         if (
           currentRules.englishNameMode === "card_action" &&
-          card.english_name &&
-          !composed.fn.includes(card.english_name)
+          atomic.english_name &&
+          !composed.fn.includes(atomic.english_name)
         ) {
           const enBtn = document.createElement("button");
           enBtn.type = "button";
           enBtn.className = "btn btn-sm btn-outline";
-          enBtn.textContent = `➕ 併入 ${card.english_name}`;
+          enBtn.textContent = `➕ 併入 ${atomic.english_name}`;
           enBtn.addEventListener("click", () => {
-            card.first_name = `${card.first_name} ${card.english_name}`.trim();
-            const fInput = cardEl.querySelector('[data-field="first_name"]');
-            if (fInput) fInput.value = card.first_name;
+            const targetKey = (!composed.first_name && composed.last_name) ? "last_name" : "first_name";
+            composed[targetKey] = `${composed[targetKey]} ${atomic.english_name}`.trim();
+            composed.fn = computeDisplayFnFromOut(composed, atomic, currentRules);
+            const tInput = cardEl.querySelector(`[data-field="${targetKey}"]`);
+            if (tInput) tInput.value = composed[targetKey];
             enBtn.remove();
             refreshCardHeader();
             syncJsonTextarea();
@@ -2887,7 +3034,7 @@
         singleDlBtn.className = "btn btn-sm btn-success";
         singleDlBtn.textContent = "📲 下載單張 VCF";
         singleDlBtn.addEventListener("click", () => {
-          const cNow = composeVcardFields(card, currentRules);
+          const cNow = getEffectiveComposed(card, currentRules);
           const text = buildVcardText(card, currentRules);
           const bytes = encodeVcardBytes(text, currentRules.vcfFormat);
           const mime = currentRules.vcfFormat === "outlook_v21" ? "text/vcard" : "text/vcard;charset=utf-8";
@@ -2908,20 +3055,17 @@
         head.appendChild(actions);
         cardEl.appendChild(head);
 
-        // Editable Atomic Fields Grid
+        // Editable WYSIWYG VCF Fields Grid (13 standard fields)
         const grid = document.createElement("div");
         grid.className = "grid-3";
         const fieldDefs = [
           ["last_name", "姓氏"],
           ["first_name", "名字"],
-          ["english_name", "英文名"],
-          ["company_short", "公司簡稱"],
           ["company", "公司全銜"],
           ["department", "部門"],
           ["title", "職稱"],
           ["mobile", "手機"],
-          ["work_phone", "公司市話"],
-          ["work_ext", "分機"],
+          ["work_phone", "公司市話（含分機）"],
           ["fax", "傳真"],
           ["email", "Email"],
           ["website", "網址"],
@@ -2933,7 +3077,6 @@
         for (const [key, label] of fieldDefs) {
           const fWrap = document.createElement("div");
           fWrap.className = "field";
-          if (key === "address" || key === "notes") fWrap.style.gridColumn = "span 1";
           const lbl = document.createElement("label");
           lbl.textContent = label;
           fWrap.appendChild(lbl);
@@ -2943,10 +3086,11 @@
             row.style.cssText = "display:flex;gap:6px;";
             const inp = document.createElement("input");
             inp.type = "text";
-            inp.value = card[key] || "";
+            inp.value = composed[key] || "";
             inp.dataset.field = key;
             inp.addEventListener("input", () => {
-              card[key] = inp.value;
+              composed[key] = inp.value;
+              if (card._atomic) card._atomic.postal_code = inp.value;
               syncJsonTextarea();
             });
             const zBtn = document.createElement("button");
@@ -2955,10 +3099,11 @@
             zBtn.textContent = "查3+3";
             zBtn.addEventListener("click", async () => {
               zBtn.disabled = true;
-              const { postal, addr } = splitZipAndAddress("", card.address);
+              const { postal, addr } = splitZipAndAddress("", composed.address);
               const z = await resolveZip33(postal, addr);
               if (z) {
-                card.postal_code = z;
+                composed.postal_code = z;
+                if (card._atomic) card._atomic.postal_code = z;
                 inp.value = z;
                 syncJsonTextarea();
               }
@@ -2970,10 +3115,19 @@
           } else {
             const inp = document.createElement("input");
             inp.type = key === "email" ? "email" : "text";
-            inp.value = card[key] || "";
+            inp.value = composed[key] || "";
             inp.dataset.field = key;
             inp.addEventListener("input", () => {
-              card[key] = inp.value;
+              composed[key] = inp.value;
+              if (key === "last_name" || key === "first_name") {
+                composed.fn = computeDisplayFnFromOut(composed, atomic, currentRules);
+              } else if (key === "work_phone" && card._atomic) {
+                const { base, ext } = splitWorkPhoneAndExt(inp.value, "");
+                card._atomic.work_phone = base;
+                card._atomic.work_ext = ext;
+              } else if (card._atomic && key in card._atomic && key !== "department" && key !== "title" && key !== "notes") {
+                card._atomic[key] = inp.value;
+              }
               refreshCardHeader();
               syncJsonTextarea();
             });
@@ -3043,9 +3197,12 @@
       setStatus(`✅ 已匯出 Outlook CSV（${sel.length} 筆）`, "success");
     });
 
-    buildEmlBtn.addEventListener("click", () => {
+    function exportDraftFile(ext) {
       const sel = getSelectedCards();
-      if (!sel.length) { setStatus("⚠️ 請至少勾選一張名片再建立寄信草稿", "error"); return; }
+      if (!sel.length) {
+        setDispatchNotice("⚠️ 請至少勾選一張名片再產生檔案", "error");
+        return;
+      }
       const toList = parseEmailList(emlToInput.value);
       const ccList = parseEmailList(emlCcInput.value);
       const emlBytes = buildOutlookEmlBytes({
@@ -3058,9 +3215,17 @@
         includeCsv: emlIncludeCsv.checked
       });
       const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-      triggerBlobDownload(new Blob([emlBytes], { type: "message/rfc822" }), `Outlook名片附件_${sel.length}筆_${day}.eml`);
-      setStatus(`✅ 已下載 .eml 草稿（含 ${sel.length} 個獨立 .vcf 附件），點擊開啟即自動帶入舊版 Outlook 待寄視窗`, "success");
-    });
+      if (ext === "emltpl") {
+        triggerBlobDownload(new Blob([emlBytes], { type: "message/rfc822" }), `Outlook名片範本_${sel.length}筆_${day}.emltpl`);
+        setDispatchNotice(`✅ 已下載 .emltpl（含 ${sel.length} 個獨立 .vcf 附件），請於 Mac Outlook 點「檔案 → 新增 → 從範本建立郵件」開啟成草稿`, "success");
+      } else {
+        triggerBlobDownload(new Blob([emlBytes], { type: "message/rfc822" }), `Outlook名片附件_${sel.length}筆_${day}.eml`);
+        setDispatchNotice(`✅ 已下載 .eml（含 ${sel.length} 個獨立 .vcf 附件）。Windows 直接雙擊即可傳送；Mac 開啟後點「轉寄」或選單「訊息 → 重新傳送」即可寄出`, "success");
+      }
+    }
+
+    buildEmlBtn.addEventListener("click", () => exportDraftFile("eml"));
+    buildEmltplBtn.addEventListener("click", () => exportDraftFile("emltpl"));
 
     // ---------- 14. OCR 主流程（平行併發 3 頁 + 智慧縮圖） ----------
     ocrBtn.addEventListener("click", async () => {
@@ -3132,8 +3297,8 @@
         if (currentRules.zip33) {
           setStatus("📮 正在查詢台灣 3+3 郵遞區號...");
           await Promise.all(allCards.map(async card => {
-            if (card.address) {
-              card.postal_code = await resolveZip33(card.postal_code, card.address);
+            if (card._atomic.address) {
+              card._atomic.postal_code = await resolveZip33(card._atomic.postal_code, card._atomic.address);
             }
           }));
         }
@@ -3147,6 +3312,7 @@
         }
 
         currentCards = allCards;
+        recomposeAllCards(currentRules);
         progressFill.style.width = "100%";
         renderCardsList();
         setStatus(`✅ 辨識完成！共擷取 ${allCards.length} 筆名片，可自由調整規則或直接匯出／寄送`, "success");
@@ -3177,10 +3343,13 @@
         const normalized = arr.map((item, i) => normalizeRawCard(item, i + 1));
         if (currentRules.zip33) {
           await Promise.all(normalized.map(async c => {
-            if (c.address) c.postal_code = await resolveZip33(c.postal_code, c.address);
+            if (c._atomic.address) {
+              c._atomic.postal_code = await resolveZip33(c._atomic.postal_code, c._atomic.address);
+            }
           }));
         }
         currentCards = normalized;
+        recomposeAllCards(currentRules);
         if (currentRules.embedPhoto) {
           for (const card of currentCards) await ensureCardAvatar(card);
         }
