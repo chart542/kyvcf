@@ -5,398 +5,1039 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="F1 名片辨識" />
-  <title>F1 名片辨識</title>
+  <meta name="apple-mobile-web-app-title" content="名片辨識" />
+  <title>名片辨識轉 VCF</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@vp-tw/taipei-sans-tc@0.2.0/dist/Regular/TaipeiSansTCBeta-Regular.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@vp-tw/taipei-sans-tc@0.2.0/dist/Bold/TaipeiSansTCBeta-Bold.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
-      --bg: #f2f2f7;
+      --nav-bg: #2b2b2b;
+      --nav-border: #1f1f1f;
+      --brand: #b53836;
+      --brand-hover: #9b2e2c;
+      --brand-soft: #fdf2f2;
+      --bg: #f8f9fa;
       --card: #ffffff;
-      --primary: #007aff;
-      --indigo: #5856d6;
-      --success: #34c759;
-      --warning: #ff9500;
-      --text: #1c1c1e;
-      --sub: #6e6e73;
-      --border: #e5e5ea;
+      --border: #e5e7eb;
+      --text: #212529;
+      --sub: #6c757d;
+      --success: #28a745;
+      --warning: #e67e22;
+      --danger: #dc3545;
+      --radius: 8px;
     }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     body {
       margin: 0;
-      padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", sans-serif;
+      font-family: "Aptos", "Taipei Sans TC Beta", "Taipei Sans TC", "台北黑體", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
-    }
-    .container { max-width: 680px; margin: 0 auto; padding-bottom: 56px; }
-    h1 { font-size: 22px; font-weight: 700; margin: 4px 0 4px; text-align: center; }
-    .subtitle { font-size: 13px; color: var(--sub); text-align: center; margin-bottom: 16px; }
-    .box {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-    }
-    .step-title {
-      font-size: 15px;
-      font-weight: 600;
-      margin-bottom: 10px;
+      min-height: 100vh;
       display: flex;
-      justify-content: space-between;
+      flex-direction: column;
+    }
+
+    /* Top Navbar */
+    .navbar {
+      background: var(--nav-bg);
+      border-bottom: 1px solid var(--nav-border);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .navbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .nav-actions {
+      display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
-    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .row > input, .row > select { flex: 1; min-width: 140px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
-    .field-group { display: flex; flex-direction: column; gap: 4px; }
-    .field-group label { font-size: 12px; font-weight: 600; color: var(--sub); }
-    input[type="password"], input[type="text"], input[type="email"], select, textarea {
-      width: 100%;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 11px;
-      font-size: 14px;
-      background: #fafafa;
-      color: var(--text);
-    }
-    textarea {
-      min-height: 84px;
-      font-size: 13px;
-      resize: vertical;
-    }
-    textarea.mono {
-      min-height: 130px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-    }
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-      background: #fff;
-    }
-    .hint { font-size: 12px; color: var(--sub); margin-top: 6px; }
-    .check-row {
-      display: flex;
+    .nav-btn {
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f1f3f5;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 6px;
+      padding: 7px 12px;
       font-size: 13px;
-      margin-top: 8px;
+      font-weight: 500;
       cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
     }
-    .check-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--primary); }
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    .rule-pill {
+      background: rgba(255, 255, 255, 0.14);
+      color: #e9ecef;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warning);
+      display: inline-block;
+    }
+    .status-dot.ready {
+      background: var(--success);
+      box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.28);
+    }
+
+    /* Hero Banner */
+    .hero {
+      background: var(--nav-bg);
+      color: #fff;
+      padding: 28px 20px 58px;
+      text-align: center;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .hero p {
+      margin: 0 auto;
+      max-width: 660px;
+      font-size: 14px;
+      color: #c9cdd2;
+    }
+
+    /* Main Workspace */
+    .main-wrap {
+      max-width: 1040px;
+      width: 100%;
+      margin: -34px auto 48px;
+      padding: 0 16px;
+      flex: 1;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      margin-bottom: 18px;
+    }
+
+    /* Dropzone */
+    .upload-card {
+      padding: 24px;
+    }
+    .dropzone {
+      border: 2px dashed #d1d5db;
+      border-radius: var(--radius);
+      background: #fcfcfd;
+      padding: 30px 18px;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.drag-over {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+    }
+    .dropzone-actions {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .dropzone-hint {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--sub);
+    }
+    input[type="file"] { display: none; }
+
+    /* Buttons */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 100%;
-      padding: 12px 15px;
-      border: none;
-      border-radius: 12px;
-      font-size: 15px;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 10px 18px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      transition: opacity 0.15s;
       text-decoration: none;
-    }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn:active:not(:disabled) { opacity: 0.75; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-ai { background: linear-gradient(135deg, #007aff, #5856d6); color: #fff; margin-top: 10px; }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-outline {
-      background: #fff;
-      color: var(--primary);
-      border: 1px solid var(--primary);
-    }
-    .btn-sm {
-      width: auto;
-      padding: 8px 12px;
-      font-size: 13px;
-      border-radius: 8px;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
       white-space: nowrap;
     }
-    .btn-secondary { background: #e8f2ff; color: var(--primary); }
-    .btn-ghost { background: #f2f2f7; color: var(--sub); }
-    .btn-warn { background: #fff6e5; color: #b25e00; border: 1px solid #ffd584; }
-    .seg-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: #f2f2f7;
-      padding: 4px;
-      border-radius: 10px;
-      margin-bottom: 10px;
-    }
-    .seg-tab {
-      border: none;
-      background: transparent;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--sub);
-      cursor: pointer;
-    }
-    .seg-tab.active {
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-brand { background: var(--brand); color: #fff; }
+    .btn-brand:hover:not(:disabled) { background: var(--brand-hover); }
+    .btn-lg { padding: 12px 24px; font-size: 15px; }
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; }
+    .btn-outline {
       background: #fff;
       color: var(--text);
-      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+      border-color: #d1d5db;
     }
-    .picker-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    .btn-outline:hover:not(:disabled) { background: #f3f4f6; border-color: #bfc5cd; }
+    .btn-outline-brand {
+      background: #fff;
+      color: var(--brand);
+      border-color: var(--brand);
     }
-    .file-label {
+    .btn-outline-brand:hover:not(:disabled) { background: var(--brand-soft); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #218838; }
+    .btn-ghost { background: #f1f3f5; color: var(--text); }
+    .btn-ghost:hover:not(:disabled) { background: #e9ecef; }
+    .btn-danger-ghost { background: #fff5f5; color: var(--danger); border-color: #f5c2c7; }
+    .btn-danger-ghost:hover:not(:disabled) { background: #ffe3e3; }
+
+    /* File Queue */
+    .queue-wrap {
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      display: none;
+    }
+    .queue-wrap.active { display: block; }
+    .queue-head {
+      background: #f8f9fa;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
       display: flex;
-      flex-direction: column;
+      justify-content: space-between;
       align-items: center;
-      justify-content: center;
-      border: 2px dashed #c7c7cc;
-      border-radius: 12px;
-      padding: 16px 10px;
-      text-align: center;
+      font-size: 12.5px;
       color: var(--sub);
-      font-size: 13px;
-      cursor: pointer;
-      background: #fafafa;
-      min-height: 92px;
-    }
-    .file-label.camera-label {
-      border-color: #a8c7fa;
-      background: #f5f9ff;
-      color: var(--primary);
       font-weight: 600;
     }
-    .file-label.has-file { border-color: var(--primary); background: #f0f7ff; color: var(--text); }
-    input[type="file"] { display: none; }
-    .selected-summary {
-      font-size: 12px;
-      color: var(--sub);
-      margin-top: 8px;
-      text-align: center;
-      word-break: break-all;
+    .queue-list {
+      max-height: 220px;
+      overflow-y: auto;
     }
-    .status {
-      font-size: 13px;
-      color: var(--sub);
-      margin: 10px 0;
-      text-align: center;
-      min-height: 20px;
-    }
-    .batch-bar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    @media (max-width: 520px) { .batch-bar { grid-template-columns: 1fr; } }
-    .contact-editor-card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 16px;
-      margin-top: 14px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    }
-    .card-top {
+    .queue-item {
       display: flex;
-      gap: 14px;
       align-items: center;
-      margin-bottom: 12px;
+      justify-content: space-between;
+      padding: 9px 14px;
+      border-bottom: 1px solid #f1f3f5;
+      font-size: 13px;
+      gap: 10px;
+    }
+    .queue-item:last-child { border-bottom: none; }
+    .queue-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .queue-name span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .queue-meta { font-size: 12px; color: var(--sub); white-space: nowrap; }
+    .icon-x {
+      border: none;
+      background: transparent;
+      color: var(--sub);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .icon-x:hover { background: #f1f3f5; color: var(--danger); }
+
+    .ocr-footer {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       flex-wrap: wrap;
     }
-    .avatar-preview {
-      width: 112px;
-      height: 112px;
+    .rule-inline-info {
+      font-size: 12.5px;
+      color: var(--sub);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .progress-bar-wrap {
+      margin-top: 14px;
+      display: none;
+    }
+    .progress-bar-wrap.active { display: block; }
+    .progress-track {
+      height: 8px;
+      background: #e9ecef;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--brand);
+      transition: width 0.25s ease;
+    }
+    .status-line {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--sub);
+      min-height: 20px;
+    }
+    .status-line.error { color: var(--danger); font-weight: 500; }
+    .status-line.success { color: var(--success); font-weight: 500; }
+
+    /* Toolbar & Export Area */
+    .toolbar-card {
+      padding: 14px 18px;
+      display: none;
+    }
+    .toolbar-card.active { display: block; }
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .select-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .selected-count {
+      font-weight: 700;
+      color: var(--text);
+      padding: 4px 10px;
+      background: #f1f3f5;
+      border-radius: 999px;
+      font-size: 12.5px;
+    }
+    .export-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Secretary Outlook Dispatch Panel */
+    .dispatch-panel {
+      margin-top: 14px;
+      padding: 16px;
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: none;
+    }
+    .dispatch-panel.active { display: block; }
+    .dispatch-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .chips-area {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .colleague-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      font-size: 12.5px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+    .colleague-chip:hover { border-color: var(--brand); }
+    .colleague-chip.selected {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+    .chip-del {
+      font-weight: 700;
+      opacity: 0.75;
+      margin-left: 2px;
+      padding: 0 2px;
+    }
+    .chip-del:hover { opacity: 1; }
+    .add-colleague-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .add-colleague-row input { flex: 1; min-width: 150px; }
+
+    /* Form Controls */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 680px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--sub); }
+    input[type="text"], input[type="email"], input[type="password"], select, textarea {
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13.5px;
+      color: var(--text);
+      background: #fff;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px rgba(181, 56, 54, 0.14);
+    }
+    textarea.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      min-height: 150px;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+
+    /* Contact Cards */
+    .cards-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .contact-card {
+      padding: 18px;
+      transition: border-color 0.15s;
+    }
+    .contact-card.unchecked {
+      opacity: 0.65;
+      background: #fcfcfc;
+    }
+    .contact-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #f1f3f5;
+      flex-wrap: wrap;
+    }
+    .contact-head-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 220px;
+    }
+    .card-check {
+      width: 19px;
+      height: 19px;
+      accent-color: var(--brand);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .avatar-thumb {
+      width: 76px;
+      height: 76px;
       border-radius: 50%;
       border: 1px solid var(--border);
       object-fit: cover;
       background: #fff;
       flex-shrink: 0;
     }
-    .card-top-info { flex: 1; min-width: 180px; }
-    .card-heading { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
-    .card-sub { font-size: 12px; color: var(--sub); margin-bottom: 8px; }
-    .card-actions-inline { display: flex; gap: 8px; flex-wrap: wrap; }
-    details summary {
+    .contact-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+    .vcf-preview-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--sub);
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 4px;
+      padding: 3px 8px;
+    }
+    .contact-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 740px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 18px;
+      background: var(--nav-bg);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #dee2e6;
+      font-size: 20px;
       cursor: pointer;
-      font-size: 13px;
+      padding: 2px 6px;
+      line-height: 1;
+    }
+    .modal-close:hover { color: #fff; }
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .modal-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: #f8f9fa;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Tabs inside Modal */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+      gap: 4px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 14px;
+      font-size: 13.5px;
       font-weight: 600;
       color: var(--sub);
-      user-select: none;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
     }
-    .privacy-note { font-size: 12px; color: var(--sub); text-align: center; margin-top: 18px; }
+    .tab-btn.active {
+      color: var(--brand);
+      border-bottom-color: var(--brand);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Visual Rule Builder */
+    .builder-group {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #fcfcfd;
+    }
+    .builder-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .builder-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .block-tray {
+      min-height: 38px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .block-empty { font-size: 12px; color: #9ca3af; }
+    .token-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #edf2ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      border-radius: 4px;
+      padding: 3px 7px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .token-pill button {
+      border: none;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font-size: 11px;
+      padding: 0 2px;
+      opacity: 0.75;
+    }
+    .token-pill button:hover { opacity: 1; }
+    .token-palette {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .palette-btn {
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: var(--text);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .palette-btn:hover { border-color: var(--brand); color: var(--brand); }
+
+    .preview-box {
+      background: #212529;
+      color: #f8f9fa;
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--sub);
+      padding: 12px 16px 26px;
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>📇 F1 名片辨識</h1>
-    <div class="subtitle">支援 Google Gemini / OpenAI GPT · 自訂欄位規則 · iPhone / Android / Windows Outlook 匯出</div>
-
-    <!-- 1. AI 引擎與金鑰設定 -->
-    <div class="box">
-      <div class="step-title">
-        <span>🔑 1. 選擇 AI 服務與填入 API Key（僅存於個人瀏覽器）</span>
-        <span id="keyBadge" style="font-size: 12px; color: var(--sub);">未設定</span>
-      </div>
-      <div class="seg-tabs">
-        <button type="button" class="seg-tab active" data-provider="gemini">Google Gemini</button>
-        <button type="button" class="seg-tab" data-provider="openai">OpenAI GPT</button>
-      </div>
-      <div class="row">
-        <input type="password" id="apiKeyInput" placeholder="貼上您自己的 API Key" autocomplete="off" />
-        <button class="btn btn-sm btn-secondary" id="saveKeyBtn" type="button">儲存</button>
-        <button class="btn btn-sm btn-ghost" id="clearKeyBtn" type="button">清除</button>
-      </div>
-      <div class="row" style="margin-top: 8px;">
-        <select id="modelSelect"></select>
-      </div>
-      <div class="hint" id="providerHint"></div>
-    </div>
-
-    <!-- 2. 規則範本與自訂欄位設定 -->
-    <div class="box">
-      <div class="step-title">
-        <span>⚙️ 2. 欄位規則設定（可選範本或自訂）</span>
-        <select id="presetSelect" style="width: auto; padding: 6px 10px; font-size: 13px;">
-          <option value="standard">範本：標準通用通訊錄（預設）</option>
-          <option value="sales_prefix">範本：業務搜尋版（公司簡稱-姓名）</option>
-          <option value="custom">自訂規則</option>
-        </select>
-      </div>
-
-      <div class="grid-2">
-        <div class="field-group">
-          <label for="nameStyleSelect">聯絡人姓名格式</label>
-          <select id="nameStyleSelect">
-            <option value="split_standard">標準姓＋名拆分（如：林 / 建志）</option>
-            <option value="company_dash_name">公司簡稱-姓名（如：台積電-王小明）</option>
-            <option value="full_in_last_name">不加公司簡稱，完整姓名全放「姓氏」欄（如：姓 林建志）</option>
-          </select>
-        </div>
-        <div class="field-group">
-          <label for="vcfFormatSelect">VCF 匯出相容格式</label>
-          <select id="vcfFormatSelect">
-            <option value="vcard3_utf8">📱 iPhone / Android / Mac / 新版 Outlook（vCard 3.0 UTF-8）</option>
-            <option value="outlook_v21">🪟 Windows 傳統版 Outlook 專用（Big5 / ANSI 編碼防亂碼）</option>
-          </select>
-        </div>
-        <div class="field-group">
-          <label for="titleModeSelect">職稱擺放位置</label>
-          <select id="titleModeSelect">
-            <option value="separate_title">獨立放在「職稱」欄位（標準）</option>
-            <option value="merge_department">併入部門欄（部門-職稱）</option>
-          </select>
-        </div>
-        <div class="field-group">
-          <label for="extStyleSelect">市話分機連接格式</label>
-          <select id="extStyleSelect">
-            <option value=",,">兩個逗號 ,,（手機自動撥分機）</option>
-            <option value=",">一個逗號 ,（部分機種適用）</option>
-            <option value=" ext. ">ext.（純文字顯示，適合 Outlook）</option>
-          </select>
-        </div>
-        <div class="field-group">
-          <label for="phoneStyleSelect">電話 / 手機顯示格式</label>
-          <select id="phoneStyleSelect">
-            <option value="digits_only">全數字（去括弧、橫槓與空格，如 0282261377）</option>
-            <option value="hyphen">統一橫槓 -（如 02-8226-1377 / 0938-631-125）</option>
-            <option value="paren_area">區域碼加括弧（如 (02) 8226-1377）</option>
-            <option value="original">保留名片原本格式</option>
-          </select>
-        </div>
-        <div class="field-group">
-          <label for="englishNameSelect">中英雙名處理</label>
-          <select id="englishNameSelect">
-            <option value="ask">先保留中文，卡片上可一鍵併入英文名</option>
-            <option value="auto_merge">自動直接併入英文名</option>
-            <option value="notes">英文名改存進「備註」欄</option>
-          </select>
-        </div>
-      </div>
-
-      <div style="margin-top: 8px;">
-        <label class="check-row"><input type="checkbox" id="optZip33" checked /> 自動查詢台灣 3+3 郵遞區號（zip5.5432.tw）並填入獨立郵遞區號欄</label>
-        <label class="check-row"><input type="checkbox" id="optAutoCrop" checked /> 拍照時自動裁掉周圍雜亂背景（box_2d，建議 Gemini 開啟）</label>
-        <label class="check-row"><input type="checkbox" id="optEmbedPhoto" checked /> 在 VCF 內附 900×900 白底名片縮圖大頭貼</label>
-      </div>
-
-      <div class="field-group" style="margin-top: 10px;">
-        <label for="customPromptInput">進階補充規則（選填，寫給 AI 的額外指示）</label>
-        <textarea id="customPromptInput" placeholder="例如：公司名稱請保留英文縮寫；備註欄幫我順便擷取統編或 Line ID..."></textarea>
+  <!-- 頂部導覽列 -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="nav-actions">
+        <button type="button" class="nav-btn" id="openRulesBtn">
+          <span>⚙️ VCF 規則</span>
+          <span class="rule-pill" id="navRuleBadge">標準通訊錄</span>
+        </button>
+        <button type="button" class="nav-btn" id="openApiBtn">
+          <span class="status-dot" id="navKeyDot"></span>
+          <span>🔑 API 設定</span>
+          <span class="rule-pill" id="navModelBadge">gemini-3.5-flash-lite</span>
+        </button>
       </div>
     </div>
+  </header>
 
-    <!-- 3. 選取名片或拍照 -->
-    <div class="box">
-      <div class="step-title">
-        <span>📷 3. 選取名片 PDF / 圖片，或直接拍照</span>
-      </div>
-      <div class="picker-grid">
-        <label class="file-label" id="fileLabel" for="fileInput">
-          <span style="font-size: 24px; margin-bottom: 4px;">📄</span>
-          <span>選取 PDF / 相簿<br />（支援多頁批次）</span>
-        </label>
-        <label class="file-label camera-label" id="cameraLabel" for="cameraInput">
-          <span style="font-size: 24px; margin-bottom: 4px;">📷</span>
-          <span>直接拍照<br />（手機原生相機）</span>
-        </label>
-      </div>
-      <div class="selected-summary" id="fileText">尚未選取檔案</div>
-      <input type="file" id="fileInput" multiple accept=".pdf,image/*" />
-      <input type="file" id="cameraInput" accept="image/*" capture="environment" />
+  <!-- Hero 橫幅 -->
+  <section class="hero">
+    <h1>名片批次辨識轉 VCF</h1>
+    <p>純文字高速 OCR · 自訂欄位規則 · ZIP 匯出與舊版 Outlook 一鍵分派</p>
+  </section>
 
-      <button class="btn btn-ai" id="ocrBtn" type="button">
-        🤖 開始 AI 辨識（辨識後可逐欄確認修改）
-      </button>
-    </div>
-
-    <div class="status" id="statusText"></div>
-
-    <!-- 4. 確認與匯出區 -->
-    <div id="batchDownloadArea"></div>
-    <div id="results"></div>
-
-    <!-- 進階手動 JSON 區 -->
-    <div class="box" style="margin-top: 14px;">
-      <details>
-        <summary>🛠️ 進階：檢視 / 手動修改或貼上 JSON（非必要可忽略）</summary>
-        <div class="row" style="margin: 10px 0 8px;">
-          <button class="btn btn-sm btn-secondary" id="pasteBtn" type="button">📋 一鍵貼上 JSON</button>
-          <button class="btn btn-sm btn-primary" id="generateFromJsonBtn" type="button">從 JSON 重新產生確認卡片</button>
+  <!-- 主工作區 -->
+  <main class="main-wrap">
+    <!-- 上傳與辨識卡片 -->
+    <section class="card upload-card">
+      <div class="dropzone" id="dropzone">
+        <div class="dropzone-actions">
+          <label class="btn btn-brand btn-lg" for="fileInput">📄 選取名片 PDF / 圖片</label>
+          <label class="btn btn-outline btn-lg" for="cameraInput">📷 直接拍照</label>
         </div>
-        <textarea class="mono" id="jsonInput" placeholder='辨識完成後會同步顯示於此，或貼上現成 JSON 陣列...'></textarea>
-      </details>
-    </div>
+        <div class="dropzone-hint">
+          支援多頁 PDF、A4 拼貼與圖片，可直接拖放檔案
+        </div>
+        <input type="file" id="fileInput" multiple accept=".pdf,image/*" />
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" />
+      </div>
 
-    <div class="privacy-note">
-      🔒 所有設定與 API Key 僅儲存在您個人瀏覽器的 <code>localStorage</code>；PDF 拆頁、裁切與 VCF/CSV 封裝皆在本地執行，不經由任何第三方伺服器。
+      <div class="queue-wrap" id="queueWrap">
+        <div class="queue-head">
+          <span id="queueSummary">待辨識檔案</span>
+          <button type="button" class="btn btn-sm btn-ghost" id="clearQueueBtn">清空全部</button>
+        </div>
+        <div class="queue-list" id="queueList"></div>
+      </div>
+
+      <div class="ocr-footer">
+        <div class="rule-inline-info">
+          <span>目前規則：<strong id="inlineRuleDesc">標準通訊錄 · 無縮圖</strong></span>
+          <button type="button" class="btn btn-sm btn-ghost" id="quickRuleBtn">調整規則</button>
+        </div>
+        <button type="button" class="btn btn-brand btn-lg" id="ocrBtn">🚀 開始 AI 辨識</button>
+      </div>
+
+      <div class="progress-bar-wrap" id="progressWrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+      <div class="status-line" id="statusText">請選取或拖放名片檔案後開始辨識</div>
+    </section>
+
+    <!-- 匯出與分派工具列 -->
+    <section class="card toolbar-card" id="toolbarCard">
+      <div class="toolbar-row">
+        <div class="select-controls">
+          <button type="button" class="btn btn-sm btn-ghost" id="selectAllBtn">全選</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="deselectAllBtn">全不選</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="invertSelBtn">反選</button>
+          <span class="selected-count" id="selectedCountBadge">已選 0 / 0 筆</span>
+        </div>
+        <div class="export-actions">
+          <button type="button" class="btn btn-brand btn-sm" id="toggleDispatchBtn">
+            📧 一鍵分派掃描結果（<span id="dispatchCount">0</span> 筆）
+          </button>
+          <button type="button" class="btn btn-outline-brand btn-sm" id="downloadZipBtn">
+            🗜️ 下載獨立多檔 VCF (ZIP)
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="downloadMergedBtn">
+            📦 合併單一 VCF（手機/Google）
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="downloadCsvBtn">
+            📊 匯出 Outlook CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- 一鍵分派掃描結果面板 -->
+      <div class="dispatch-panel" id="dispatchPanel">
+        <div class="dispatch-title">
+          <span>📧 一鍵分派掃描結果（Win / Mac 舊版 Outlook）</span>
+          <span style="font-size: 12px; font-weight: 400; color: var(--sub);">下載 .eml 點開即可於舊版 Outlook 寄送獨立 .vcf 附件</span>
+        </div>
+
+        <div class="field" style="margin-bottom: 10px;">
+          <label>常用收件人（點選快速代入）</label>
+          <div class="chips-area" id="colleagueChips"></div>
+          <div class="add-colleague-row">
+            <input type="text" id="newColleagueName" placeholder="姓名（如 Alex）" style="max-width: 160px;" />
+            <input type="email" id="newColleagueEmail" placeholder="Email（如 alex@example.com）" />
+            <button type="button" class="btn btn-sm btn-outline" id="addColleagueBtn">＋ 新增常用收件人</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 10px;">
+          <div class="field">
+            <label for="emlToInput">收件人 Email（支援 ; 、 , 或換行分隔）</label>
+            <textarea id="emlToInput" rows="2" placeholder="例如：alex@example.com; jamie@example.com"></textarea>
+          </div>
+          <div class="field">
+            <label for="emlCcInput">副本 CC（選填）</label>
+            <textarea id="emlCcInput" rows="2" placeholder="選填副本 Email"></textarea>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 10px;">
+          <div class="field">
+            <label for="emlSubjectInput">信件主旨</label>
+            <input type="text" id="emlSubjectInput" placeholder="名片掃描分派（N 筆）" />
+          </div>
+          <div class="field">
+            <label for="emlEncodingSelect">附件 VCF 編碼</label>
+            <select id="emlEncodingSelect">
+              <option value="outlook_v21">🪟 Windows 舊版 Outlook（vCard 2.1 Big5）</option>
+              <option value="vcard3_utf8">🍎 Mac 舊版 Outlook / 手機（vCard 3.0 UTF-8）</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+            <label class="check-label">
+              <input type="checkbox" id="emlIncludeCsv" /> 同時夾帶 Outlook CSV 總表
+            </label>
+            <button type="button" class="btn btn-sm btn-ghost" id="savePastedColleaguesBtn">＋ 記住輸入框內 Email</button>
+          </div>
+          <button type="button" class="btn btn-brand" id="buildEmlBtn">📨 一鍵產生舊版 Outlook 寄信草稿 (.eml)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 確認與編輯卡片區 -->
+    <section class="cards-grid" id="resultsDiv"></section>
+  </main>
+
+  <footer class="footer-note">
+    🔒 所有資料皆於本機瀏覽器處理，詳細操作請參閱同資料夾「使用說明.txt」。
+  </footer>
+
+  <!-- Modal 1: API 設定與進階工具 -->
+  <div class="modal-backdrop" id="apiModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>🔑 AI 服務設定與進階工具</h2>
+        <button type="button" class="modal-close" data-close="apiModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" data-tab="apiTab">API Key 與模型</button>
+          <button type="button" class="tab-btn" data-tab="advancedTab">進階 JSON 與規則分享</button>
+        </div>
+
+        <div class="tab-pane active" id="apiTab">
+          <div class="field" style="margin-bottom: 12px;">
+            <label>AI 服務商</label>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="btn btn-sm btn-outline provider-btn" data-provider="gemini">Google Gemini（免費高速推薦）</button>
+              <button type="button" class="btn btn-sm btn-outline provider-btn" data-provider="openai">OpenAI GPT</button>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom: 12px;">
+            <label for="apiKeyInput">API Key（僅存於本機瀏覽器）</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="password" id="apiKeyInput" placeholder="貼上 API Key" autocomplete="off" />
+              <button type="button" class="btn btn-sm btn-brand" id="saveKeyBtn">儲存</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="clearKeyBtn">清除</button>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom: 10px;">
+            <label for="modelSelect">辨識模型</label>
+            <select id="modelSelect"></select>
+          </div>
+          <div id="providerHint" style="font-size: 12.5px; color: var(--sub); line-height: 1.55;"></div>
+        </div>
+
+        <div class="tab-pane" id="advancedTab">
+          <div class="field" style="margin-bottom: 14px;">
+            <label>VCF 規則分享（複製給同事匯入，快速統一團隊通訊錄格式）</label>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-sm btn-outline" id="exportRuleJsonBtn">📋 複製我的規則 JSON</button>
+              <button type="button" class="btn btn-sm btn-outline" id="importRuleJsonBtn">📥 從剪貼簿／下方匯入規則</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="jsonInput">名片原始資料 JSON（辨識後自動同步，亦可手動貼上 JSON 產生確認卡片）</label>
+            <div style="display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-sm btn-ghost" id="pasteJsonBtn">📋 貼上剪貼簿</button>
+              <button type="button" class="btn btn-sm btn-brand" id="generateFromJsonBtn">從 JSON 產生卡片</button>
+            </div>
+            <textarea class="mono" id="jsonInput" placeholder="貼上名片物件陣列 JSON（相容 v1 與 v2 格式）..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" data-close="apiModal">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: 視覺化 VCF 規則組合器 -->
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-box" style="max-width: 820px;">
+      <div class="modal-head">
+        <h2>⚙️ 自訂 VCF 欄位規則（即時預覽・免重跑 AI）</h2>
+        <button type="button" class="modal-close" data-close="rulesModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field" style="margin-bottom: 14px;">
+          <label for="presetSelect">快速套用範本（可再微調積木）</label>
+          <select id="presetSelect">
+            <option value="standard">標準通訊錄（姓＝陳、名＝宇軒、部門職稱獨立）</option>
+            <option value="sales_prefix">業務搜尋版（名字＝公司簡稱-姓名、職稱併入部門）</option>
+            <option value="full_last">全名放姓氏欄（姓＝陳宇軒、名＝留空）</option>
+            <option value="custom">自訂組合</option>
+          </select>
+        </div>
+
+        <!-- 積木組合區 -->
+        <div id="blockBuildersContainer"></div>
+
+        <!-- 其他格式與縮圖開關 -->
+        <div class="grid-2" style="margin-bottom: 12px;">
+          <div class="field">
+            <label for="deptTitleModeSelect">部門與職稱位置</label>
+            <select id="deptTitleModeSelect">
+              <option value="separate">分開放置：ORG 放部門、TITLE 放職稱</option>
+              <option value="merge_dept">併入部門欄：ORG 放「部門-職稱」、TITLE 留空</option>
+              <option value="title_in_notes">職稱改放入「備註」欄</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="vcfFormatSelect">預設 VCF 編碼</label>
+            <select id="vcfFormatSelect">
+              <option value="outlook_v21">🪟 Windows 舊版 Outlook（vCard 2.1 Big5）</option>
+              <option value="vcard3_utf8">🍎 Mac / iPhone / Android（vCard 3.0 UTF-8）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="phoneStyleSelect">電話 / 手機顯示格式</label>
+            <select id="phoneStyleSelect">
+              <option value="digits_only">全數字（0223456789 / 0912345678）</option>
+              <option value="hyphen">統一橫槓（02-2345-6789 / 0912-345-678）</option>
+              <option value="paren_area">區碼括弧（(02) 2345-6789）</option>
+              <option value="original">保留名片原本寫法</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="extStyleSelect">市話分機連接符號</label>
+            <select id="extStyleSelect">
+              <option value=",,">兩個逗號 ,,（手機自動撥分機）</option>
+              <option value=",">一個逗號 ,</option>
+              <option value=" ext. "> ext. （文字顯示）</option>
+              <option value="#"># 井字號</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="englishNameModeSelect">未列入積木的英文名處理</label>
+            <select id="englishNameModeSelect">
+              <option value="card_action">卡片上顯示「➕ 併入英文名」按鈕</option>
+              <option value="notes">自動寫入「備註」欄</option>
+              <option value="ignore">僅保留欄位，不自動寫入備註</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="deptTitleSepSelect">部門與職稱合併分隔符</label>
+            <select id="deptTitleSepSelect">
+              <option value="-">橫槓 -（如：產品研發部-專案副理）</option>
+              <option value=" ">空白（如：產品研發部 專案副理）</option>
+              <option value=" / ">斜線 /（如：產品研發部 / 專案副理）</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;">
+          <label class="check-label">
+            <input type="checkbox" id="optEmbedPhoto" />
+            在 VCF 內附 900×900 白底名片縮圖（預設關閉）
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="optAutoCrop" checked />
+            附縮圖時自動依 box_2d 裁切背景
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="optZip33" checked />
+            自動查詢台灣 3+3 郵遞區號
+          </label>
+        </div>
+
+        <div class="field" style="margin-bottom: 14px;">
+          <label for="customPromptInput">進階補充指示（選填，寫給 AI 的額外 OCR 要求）</label>
+          <textarea id="customPromptInput" rows="2" placeholder="例如：備註欄順便擷取統編或 Line ID；公司簡稱優先保留英文縮寫..."></textarea>
+        </div>
+
+        <div class="field">
+          <label>即時預覽（目前規則實際產出的 vCard 效果）</label>
+          <div class="preview-box" id="rulePreviewBox"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" id="resetRulesBtn">還原預設</button>
+        <button type="button" class="btn btn-brand" data-close="rulesModal">完成並套用</button>
+      </div>
     </div>
   </div>
 
   <script>
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    if (typeof pdfjsLib !== "undefined") {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
 
+    // ---------- 1. 常數與預設設定 ----------
     const KEYS = {
-      provider: "kyvcf_provider",
-      geminiKey: "kyvcf_gemini_key",
-      openaiKey: "kyvcf_openai_key",
-      geminiModel: "kyvcf_gemini_model",
-      openaiModel: "kyvcf_openai_model",
-      rules: "kyvcf_rules_v1"
+      provider: "card2vcf_provider",
+      geminiKey: "card2vcf_gemini_key",
+      openaiKey: "card2vcf_openai_key",
+      geminiModel: "card2vcf_gemini_model",
+      openaiModel: "card2vcf_openai_model",
+      rules: "card2vcf_rules_v2",
+      colleagues: "card2vcf_colleagues_v1"
     };
 
     const PROVIDER_MODELS = {
       gemini: [
-        { value: "gemini-3.1-flash-lite", label: "gemini-3.1-flash-lite（推薦・極速 1~2 秒）" },
-        { value: "gemini-flash-lite-latest", label: "gemini-flash-lite-latest" },
-        { value: "gemini-3.8-flash", label: "gemini-3.8-flash（較慢・尖峰易排隊）" }
+        { value: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite（推薦・最新極速免費 15 RPM）" },
+        { value: "gemini-3.1-flash-lite", label: "gemini-3.1-flash-lite（上一代輕量極速・免費）" },
+        { value: "gemini-flash-lite-latest", label: "gemini-flash-lite-latest（自動追蹤最新）" },
+        { value: "gemini-4-hydrogen", label: "gemini-4-hydrogen（高精度免費・低思考加速）" },
+        { value: "gemini-3.8-flash", label: "gemini-3.8-flash（標準備援）" }
       ],
       openai: [
         { value: "gpt-4.1-mini", label: "gpt-4.1-mini（推薦・性價比高）" },
@@ -406,262 +1047,830 @@
       ]
     };
 
-    const PRESETS = {
+    const BLOCK_TOKENS = [
+      { id: "company_short", label: "公司簡稱" },
+      { id: "full_name", label: "完整姓名" },
+      { id: "last_name", label: "姓氏" },
+      { id: "first_name", label: "名字" },
+      { id: "english_name", label: "英文名" },
+      { id: "title", label: "職稱" }
+    ];
+
+    const DEFAULT_RULES = {
+      preset: "standard",
+      lastNameBlocks: ["last_name"],
+      lastNameSep: "",
+      firstNameBlocks: ["first_name"],
+      firstNameSep: "",
+      fnMode: "auto",
+      fnBlocks: ["full_name"],
+      fnSep: " ",
+      deptTitleMode: "separate",
+      deptTitleSep: "-",
+      phoneStyle: "digits_only",
+      extStyle: ",,",
+      englishNameMode: "card_action",
+      vcfFormat: "outlook_v21",
+      embedPhoto: false,
+      autoCrop: true,
+      zip33: true,
+      customPrompt: ""
+    };
+
+    const RULE_PRESETS = {
       standard: {
-        nameStyle: "split_standard",
-        titleMode: "separate_title",
-        extStyle: ",,",
-        phoneStyle: "digits_only",
-        englishName: "ask",
-        zip33: true,
-        autoCrop: true,
-        embedPhoto: true
+        preset: "standard",
+        lastNameBlocks: ["last_name"],
+        lastNameSep: "",
+        firstNameBlocks: ["first_name"],
+        firstNameSep: "",
+        fnMode: "auto",
+        fnBlocks: ["full_name"],
+        fnSep: " ",
+        deptTitleMode: "separate"
       },
       sales_prefix: {
-        nameStyle: "company_dash_name",
-        titleMode: "merge_department",
-        extStyle: ",,",
-        phoneStyle: "digits_only",
-        englishName: "ask",
-        zip33: true,
-        autoCrop: true,
-        embedPhoto: true
+        preset: "sales_prefix",
+        lastNameBlocks: [],
+        lastNameSep: "",
+        firstNameBlocks: ["company_short", "full_name"],
+        firstNameSep: "-",
+        fnMode: "auto",
+        fnBlocks: ["company_short", "full_name"],
+        fnSep: "-",
+        deptTitleMode: "merge_dept"
+      },
+      full_last: {
+        preset: "full_last",
+        lastNameBlocks: ["full_name"],
+        lastNameSep: "",
+        firstNameBlocks: [],
+        firstNameSep: "",
+        fnMode: "auto",
+        fnBlocks: ["full_name"],
+        fnSep: " ",
+        deptTitleMode: "separate"
       }
     };
 
-    const providerTabs = document.querySelectorAll(".seg-tab");
-    const apiKeyInput = document.getElementById("apiKeyInput");
-    const keyBadge = document.getElementById("keyBadge");
-    const saveKeyBtn = document.getElementById("saveKeyBtn");
-    const clearKeyBtn = document.getElementById("clearKeyBtn");
-    const modelSelect = document.getElementById("modelSelect");
-    const providerHint = document.getElementById("providerHint");
+    const SAMPLE_RAW_CARD = {
+      last_name: "陳",
+      first_name: "宇軒",
+      english_name: "Alex",
+      company: "青雲光電股份有限公司",
+      company_short: "青雲光電",
+      department: "產品研發部",
+      title: "專案副理",
+      mobile: "0912-345-678",
+      work_phone: "02-2345-6789",
+      work_ext: "305",
+      fax: "02-2345-6780",
+      email: "alex.chen@example.com",
+      website: "https://www.example.com",
+      postal_code: "110058",
+      address: "台北市信義區松仁路100號",
+      notes: ""
+    };
 
-    const presetSelect = document.getElementById("presetSelect");
-    const nameStyleSelect = document.getElementById("nameStyleSelect");
-    const vcfFormatSelect = document.getElementById("vcfFormatSelect");
-    const titleModeSelect = document.getElementById("titleModeSelect");
-    const extStyleSelect = document.getElementById("extStyleSelect");
-    const phoneStyleSelect = document.getElementById("phoneStyleSelect");
-    const englishNameSelect = document.getElementById("englishNameSelect");
-    const optZip33 = document.getElementById("optZip33");
-    const optAutoCrop = document.getElementById("optAutoCrop");
-    const optEmbedPhoto = document.getElementById("optEmbedPhoto");
-    const customPromptInput = document.getElementById("customPromptInput");
-
-    const fileInput = document.getElementById("fileInput");
-    const cameraInput = document.getElementById("cameraInput");
-    const fileLabel = document.getElementById("fileLabel");
-    const cameraLabel = document.getElementById("cameraLabel");
-    const fileText = document.getElementById("fileText");
-    const ocrBtn = document.getElementById("ocrBtn");
-    const statusText = document.getElementById("statusText");
-    const batchDownloadArea = document.getElementById("batchDownloadArea");
-    const resultsDiv = document.getElementById("results");
-    const jsonInput = document.getElementById("jsonInput");
-    const pasteBtn = document.getElementById("pasteBtn");
-    const generateFromJsonBtn = document.getElementById("generateFromJsonBtn");
-
+    // ---------- 2. 狀態與持久化 ----------
     let currentProvider = localStorage.getItem(KEYS.provider) || "gemini";
+    let currentRules = loadSavedRules();
+    let colleagues = loadColleagues();
     let selectedFiles = [];
-    let currentCards = [];
+    let currentCards = []; // 儲存原子欄位 + UI 狀態 (_selected, _avatarBase64, _avatarUrl, _pageNum, rotate_deg)
     let lastCachedCanvases = new Map();
     const zipCache = new Map();
-
-    // ---------- 1. Provider & API Key 管理 ----------
-    function renderProviderUI() {
-      providerTabs.forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.provider === currentProvider);
-      });
-
-      const models = PROVIDER_MODELS[currentProvider];
-      modelSelect.innerHTML = "";
-      for (const m of models) {
-        const opt = document.createElement("option");
-        opt.value = m.value;
-        opt.textContent = m.label;
-        modelSelect.appendChild(opt);
-      }
-
-      const savedModelKey = currentProvider === "gemini" ? KEYS.geminiModel : KEYS.openaiModel;
-      const savedModel = localStorage.getItem(savedModelKey);
-      if (savedModel && models.some(m => m.value === savedModel)) {
-        modelSelect.value = savedModel;
-      }
-
-      const keyStorage = currentProvider === "gemini" ? KEYS.geminiKey : KEYS.openaiKey;
-      const savedKey = localStorage.getItem(keyStorage) || "";
-      apiKeyInput.value = savedKey;
-      apiKeyInput.placeholder =
-        currentProvider === "gemini"
-          ? "貼上 Google AI Studio 的 Gemini API Key (AIza...)"
-          : "貼上 OpenAI 的 API Key (sk-...)";
-
-      if (savedKey) {
-        keyBadge.textContent = `✅ 已儲存 ${currentProvider === "gemini" ? "Gemini" : "OpenAI"} Key`;
-        keyBadge.style.color = "var(--success)";
-      } else {
-        keyBadge.textContent = "未設定";
-        keyBadge.style.color = "var(--sub)";
-      }
-
-      providerHint.textContent =
-        currentProvider === "gemini"
-          ? "Gemini API 可於 Google AI Studio 申請；測試期有免費層，正式處理客戶個資建議綁定 Paid tier。"
-          : "OpenAI API 可於 platform.openai.com 申請（需儲值額度）；若裁切框有偏移可取消勾選「自動裁背景」。";
-    }
-
-    providerTabs.forEach(tab => {
-      tab.addEventListener("click", () => {
-        currentProvider = tab.dataset.provider;
-        localStorage.setItem(KEYS.provider, currentProvider);
-        renderProviderUI();
-      });
-    });
-
-    saveKeyBtn.addEventListener("click", () => {
-      const val = apiKeyInput.value.trim();
-      if (!val) {
-        statusText.textContent = "⚠️ 請先貼上 API Key 再儲存";
-        return;
-      }
-      const keyStorage = currentProvider === "gemini" ? KEYS.geminiKey : KEYS.openaiKey;
-      localStorage.setItem(keyStorage, val);
-      renderProviderUI();
-      statusText.textContent = "✅ API Key 已安全儲存於本機瀏覽器";
-    });
-
-    clearKeyBtn.addEventListener("click", () => {
-      const keyStorage = currentProvider === "gemini" ? KEYS.geminiKey : KEYS.openaiKey;
-      localStorage.removeItem(keyStorage);
-      apiKeyInput.value = "";
-      renderProviderUI();
-      statusText.textContent = "已清除此服務的 API Key";
-    });
-
-    modelSelect.addEventListener("change", () => {
-      const savedModelKey = currentProvider === "gemini" ? KEYS.geminiModel : KEYS.openaiModel;
-      localStorage.setItem(savedModelKey, modelSelect.value);
-    });
-
-    // ---------- 2. 規則範本管理 ----------
-    function getCurrentRules() {
-      return {
-        preset: presetSelect.value,
-        nameStyle: nameStyleSelect.value,
-        vcfFormat: vcfFormatSelect.value,
-        titleMode: titleModeSelect.value,
-        extStyle: extStyleSelect.value,
-        phoneStyle: phoneStyleSelect.value,
-        englishName: englishNameSelect.value,
-        zip33: optZip33.checked,
-        autoCrop: optAutoCrop.checked,
-        embedPhoto: optEmbedPhoto.checked,
-        customPrompt: customPromptInput.value.trim()
-      };
-    }
-
-    function saveRules() {
-      localStorage.setItem(KEYS.rules, JSON.stringify(getCurrentRules()));
-    }
-
-    function applyPresetValues(presetName) {
-      const p = PRESETS[presetName];
-      if (!p) return;
-      nameStyleSelect.value = p.nameStyle;
-      titleModeSelect.value = p.titleMode;
-      extStyleSelect.value = p.extStyle;
-      phoneStyleSelect.value = p.phoneStyle;
-      englishNameSelect.value = p.englishName;
-      optZip33.checked = p.zip33;
-      optAutoCrop.checked = p.autoCrop;
-      optEmbedPhoto.checked = p.embedPhoto;
-      saveRules();
-    }
 
     function loadSavedRules() {
       try {
         const raw = localStorage.getItem(KEYS.rules);
-        if (!raw) return;
-        const r = JSON.parse(raw);
-        if (r.preset && ["standard", "sales_prefix", "custom"].includes(r.preset)) {
-          presetSelect.value = r.preset;
-        }
-        if (r.nameStyle) nameStyleSelect.value = r.nameStyle;
-        if (r.vcfFormat) vcfFormatSelect.value = r.vcfFormat;
-        if (r.titleMode) titleModeSelect.value = r.titleMode;
-        if (r.extStyle !== undefined) extStyleSelect.value = r.extStyle;
-        if (r.phoneStyle) phoneStyleSelect.value = r.phoneStyle;
-        if (r.englishName) englishNameSelect.value = r.englishName;
-        if (typeof r.zip33 === "boolean") optZip33.checked = r.zip33;
-        if (typeof r.autoCrop === "boolean") optAutoCrop.checked = r.autoCrop;
-        if (typeof r.embedPhoto === "boolean") optEmbedPhoto.checked = r.embedPhoto;
-        if (typeof r.customPrompt === "string") customPromptInput.value = r.customPrompt;
+        if (!raw) return structuredCloneObj(DEFAULT_RULES);
+        const parsed = JSON.parse(raw);
+        return { ...structuredCloneObj(DEFAULT_RULES), ...parsed };
       } catch (e) {
-        console.warn("讀取自訂規則失敗，使用預設值", e);
+        return structuredCloneObj(DEFAULT_RULES);
       }
     }
 
-    presetSelect.addEventListener("change", () => {
-      if (PRESETS[presetSelect.value]) {
-        applyPresetValues(presetSelect.value);
-      } else {
-        saveRules();
-      }
-    });
+    function saveRules() {
+      localStorage.setItem(KEYS.rules, JSON.stringify(currentRules));
+      updateRuleBadges();
+    }
 
-    [nameStyleSelect, titleModeSelect, englishNameSelect, optZip33, optAutoCrop, optEmbedPhoto]
-      .forEach(el => {
-        el.addEventListener("change", () => {
-          presetSelect.value = "custom";
-          saveRules();
-        });
-      });
-    [phoneStyleSelect, extStyleSelect].forEach(el => {
-      el.addEventListener("change", () => {
-        presetSelect.value = "custom";
-        saveRules();
-        if (currentCards.length) {
-          const rules = getCurrentRules();
-          currentCards = currentCards.map(c => normalizeCardByRules({
-            ...c,
-            mobile: c._rawMobile ?? c.mobile,
-            work_phone: c._rawWorkPhone ?? c.work_phone,
-            fax: c._rawFax ?? c.fax
-          }, rules));
-          renderEditableCards(currentCards);
+    function loadColleagues() {
+      try {
+        const raw = localStorage.getItem(KEYS.colleagues);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter(x => x && x.email) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveColleagues() {
+      localStorage.setItem(KEYS.colleagues, JSON.stringify(colleagues));
+    }
+
+    function structuredCloneObj(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    // ---------- 3. 純原子 OCR Prompt & Schema ----------
+    const CARD_PROPERTIES = {
+      last_name: { type: "string" },
+      first_name: { type: "string" },
+      english_name: { type: "string" },
+      company: { type: "string" },
+      company_short: { type: "string" },
+      department: { type: "string" },
+      title: { type: "string" },
+      mobile: { type: "string" },
+      work_phone: { type: "string" },
+      work_ext: { type: "string" },
+      fax: { type: "string" },
+      email: { type: "string" },
+      website: { type: "string" },
+      postal_code: { type: "string" },
+      address: { type: "string" },
+      notes: { type: "string" },
+      box_2d: { type: "array", items: { type: "integer" } }
+    };
+    const CARD_REQUIRED = Object.keys(CARD_PROPERTIES);
+
+    function toGeminiSchema(obj) {
+      if (Array.isArray(obj)) return obj.map(toGeminiSchema);
+      if (obj && typeof obj === "object") {
+        const out = {};
+        for (const [k, v] of Object.entries(obj)) {
+          if (k === "additionalProperties") continue;
+          out[k] = k === "type" && typeof v === "string" ? v.toUpperCase() : toGeminiSchema(v);
         }
-      });
-    });
-    vcfFormatSelect.addEventListener("change", () => {
-      saveRules();
-      if (currentCards.length) {
-        renderEditableCards(currentCards);
+        return out;
       }
-    });
-    customPromptInput.addEventListener("input", saveRules);
+      return obj;
+    }
 
-    renderProviderUI();
-    loadSavedRules();
+    const OPENAI_SCHEMA = {
+      type: "object",
+      properties: {
+        cards: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: CARD_PROPERTIES,
+            required: CARD_REQUIRED,
+            additionalProperties: false
+          }
+        }
+      },
+      required: ["cards"],
+      additionalProperties: false
+    };
+    const GEMINI_SCHEMA = toGeminiSchema(OPENAI_SCHEMA);
 
-    // ---------- 3. 檔案與拍照 ----------
-    function updateSelectedFiles(files, sourceType) {
-      selectedFiles = Array.from(files || []);
-      fileLabel.classList.remove("has-file");
-      cameraLabel.classList.remove("has-file");
+    function buildAtomicOcrPrompt(customPrompt = "") {
+      const extra = customPrompt ? `\n\n使用者額外補充指示：\n${customPrompt}` : "";
+      return (
+        "你是高精度的多語系名片 OCR 文字擷取專家。請只擷取名片上的原始原子欄位並嚴格輸出 JSON，不要自行拼接或改寫規則格式：\n" +
+        "1. last_name（姓氏）與 first_name（名字）：分開填入真實姓與名（例：陳 / 宇軒，或 Alex / Chen）；若無法拆姓氏，last_name 留空、全名放 first_name。\n" +
+        "2. english_name：若名片同時有中文姓名與英文名，將英文名填於此欄；純英文名片則留空字串 \"\"。\n" +
+        "3. company（公司完整全銜）與 company_short（台灣常用公司簡稱，例如「青雲光電股份有限公司」->「青雲光電」，或去除「股份有限公司／有限公司／Corp./Inc.」後的核心簡稱）。\n" +
+        "4. department（部門）與 title（職稱）：分開填入原始文字。\n" +
+        "5. mobile（行動電話）、work_phone（公司市話不含分機）、work_ext（純分機數字，無分機留空）、fax（傳真）。\n" +
+        "6. email、website。\n" +
+        "7. postal_code（僅郵遞區號數字，未標示留空）與 address（不含郵遞區號的純地址）。\n" +
+        "8. notes：其他補充資訊（統編、Line ID 等）。\n" +
+        "9. box_2d：若同頁含多張名片（例如 A4 掃描拼貼），為每張各建一筆物件並以 0~1000 正規化座標 [ymin, xmin, ymax, xmax] 標示範圍；單張滿版填 [0, 0, 1000, 1000]。" +
+        extra
+      );
+    }
 
-      if (selectedFiles.length > 0) {
-        if (sourceType === "camera") cameraLabel.classList.add("has-file");
-        else fileLabel.classList.add("has-file");
-        fileText.textContent = `已選取 ${selectedFiles.length} 個檔案：${selectedFiles.map(f => f.name).join(", ")}`;
-      } else {
-        fileText.textContent = "尚未選取檔案";
+    // ---------- 4. 原子欄位正規化與視覺化 VCF 規則引擎 ----------
+    function splitZipAndAddress(rawPostal, rawAddress) {
+      let postal = String(rawPostal || "").replace(/\D/g, "");
+      let addr = String(rawAddress || "").trim();
+      const leadingMatch = addr.match(/^(\d{3,6})[\s\-]*(.+)$/);
+      if (leadingMatch) {
+        if (!postal) postal = leadingMatch[1];
+        addr = leadingMatch[2].trim();
+      }
+      return { postal, addr };
+    }
+
+    function splitWorkPhoneAndExt(rawPhone, rawExt) {
+      const extClean = String(rawExt || "").replace(/\D/g, "");
+      const text = String(rawPhone || "").trim();
+      if (!text) return { base: "", ext: extClean };
+      const match = text.match(/^(.+?)\s*(?:,,|,|#|ext\.?|extension|分機|轉)\s*([0-9]+)\s*$/i);
+      if (match) {
+        return {
+          base: match[1].trim().replace(/[,\-]+$/, ""),
+          ext: extClean || match[2].trim()
+        };
+      }
+      return { base: text, ext: extClean };
+    }
+
+    function normalizeRawCard(raw, pageNum = 1) {
+      const { postal, addr } = splitZipAndAddress(raw.postal_code, raw.address);
+      const { base: workBase, ext: workExt } = splitWorkPhoneAndExt(raw.work_phone, raw.work_ext);
+      return {
+        last_name: String(raw.last_name || "").trim(),
+        first_name: String(raw.first_name || "").trim(),
+        english_name: String(raw.english_name || "").trim(),
+        company: String(raw.company || "").trim(),
+        company_short: String(raw.company_short || "").trim(),
+        department: String(raw.department || "").trim(),
+        title: String(raw.title || "").trim(),
+        mobile: String(raw.mobile || "").trim(),
+        work_phone: workBase,
+        work_ext: workExt,
+        fax: String(raw.fax || "").trim(),
+        email: String(raw.email || "").trim(),
+        website: String(raw.website || "").trim(),
+        postal_code: postal,
+        address: addr,
+        notes: String(raw.notes || "").trim(),
+        box_2d: Array.isArray(raw.box_2d) && raw.box_2d.length === 4 ? raw.box_2d.map(Number) : [0, 0, 1000, 1000],
+        rotate_deg: Number(raw.rotate_deg) || 0,
+        photo: String(raw.photo || pageNum || "1").trim(),
+        _selected: raw._selected !== undefined ? Boolean(raw._selected) : true,
+        _avatarBase64: raw._avatarBase64 || "",
+        _avatarUrl: raw._avatarUrl || ""
+      };
+    }
+
+    function splitTaiwanAreaAndLocal(digits) {
+      if (digits.startsWith("0800") && digits.length === 10) {
+        return { kind: "tollfree", area: "0800", local: digits.slice(4) };
+      }
+      if (digits.startsWith("09") && digits.length === 10) {
+        return { kind: "mobile", area: "", local: digits };
+      }
+      const threeDigitAreas = ["0836", "037", "049", "089", "082"];
+      for (const ac of threeDigitAreas) {
+        if (digits.startsWith(ac) && digits.length >= ac.length + 5) {
+          return { kind: "landline", area: ac, local: digits.slice(ac.length) };
+        }
+      }
+      if (/^0[2-8]/.test(digits) && (digits.length === 9 || digits.length === 10)) {
+        return { kind: "landline", area: digits.slice(0, 2), local: digits.slice(2) };
+      }
+      return null;
+    }
+
+    function formatLocalChunk(local) {
+      if (local.length === 8) return `${local.slice(0, 4)}-${local.slice(4)}`;
+      if (local.length === 7 || local.length === 6) return `${local.slice(0, 3)}-${local.slice(3)}`;
+      return local;
+    }
+
+    function formatBasePhone(rawBase, phoneStyle) {
+      const cleanedRaw = String(rawBase || "").trim();
+      if (!cleanedRaw || phoneStyle === "original") return cleanedRaw;
+      const hasPlus = cleanedRaw.startsWith("+");
+      const withoutDummyZero = hasPlus
+        ? cleanedRaw.replace(/^\+886[\s\-]*\(\s*0\s*\)/, "+886")
+        : cleanedRaw;
+      const digits = withoutDummyZero.replace(/\D/g, "");
+      if (!digits) return cleanedRaw;
+      if (phoneStyle === "digits_only") return (hasPlus ? "+" : "") + digits;
+
+      let prefix = "";
+      let nationalDigits = digits;
+      if (hasPlus && digits.startsWith("886")) {
+        prefix = "+886";
+        nationalDigits = digits.slice(3);
+        if (!nationalDigits.startsWith("0")) nationalDigits = "0" + nationalDigits;
+      } else if (hasPlus) {
+        return cleanedRaw.replace(/[()\s]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+      }
+
+      const parsed = splitTaiwanAreaAndLocal(nationalDigits);
+      if (!parsed) {
+        return phoneStyle === "hyphen"
+          ? cleanedRaw.replace(/[()\s]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "")
+          : cleanedRaw;
+      }
+      if (parsed.kind === "mobile") {
+        if (prefix) return `${prefix}-9${parsed.local.slice(2, 4)}-${parsed.local.slice(4, 7)}-${parsed.local.slice(7)}`;
+        return `${parsed.local.slice(0, 4)}-${parsed.local.slice(4, 7)}-${parsed.local.slice(7)}`;
+      }
+      if (parsed.kind === "tollfree") {
+        return `${parsed.area}-${parsed.local.slice(0, 3)}-${parsed.local.slice(3)}`;
+      }
+      const localFormatted = formatLocalChunk(parsed.local);
+      if (prefix) {
+        const shortArea = parsed.area.replace(/^0/, "");
+        return phoneStyle === "paren_area"
+          ? `${prefix} (${shortArea}) ${localFormatted}`
+          : `${prefix}-${shortArea}-${localFormatted}`;
+      }
+      return phoneStyle === "paren_area" ? `(${parsed.area}) ${localFormatted}` : `${parsed.area}-${localFormatted}`;
+    }
+
+    function formatPhoneWithExt(basePhone, ext, phoneStyle, extStyle) {
+      const formatted = formatBasePhone(basePhone, phoneStyle);
+      if (!formatted) return "";
+      const cleanExt = String(ext || "").replace(/\D/g, "");
+      return cleanExt ? `${formatted}${extStyle}${cleanExt}` : formatted;
+    }
+
+    function getFullNameFromAtomic(card) {
+      const l = String(card.last_name || "").trim();
+      const f = String(card.first_name || "").trim();
+      if (l && f) {
+        const hasCjk = /[\u4e00-\u9fff]/.test(l + f);
+        return hasCjk ? `${l}${f}` : `${f} ${l}`;
+      }
+      return l || f || "";
+    }
+
+    function resolveTokenValue(card, token) {
+      switch (token) {
+        case "company_short":
+          return String(card.company_short || "").trim() || String(card.company || "").trim();
+        case "full_name":
+          return getFullNameFromAtomic(card);
+        case "last_name":
+          return String(card.last_name || "").trim();
+        case "first_name":
+          return String(card.first_name || "").trim();
+        case "english_name":
+          return String(card.english_name || "").trim();
+        case "title":
+          return String(card.title || "").trim();
+        default:
+          return "";
       }
     }
 
-    fileInput.addEventListener("change", () => updateSelectedFiles(fileInput.files, "file"));
-    cameraInput.addEventListener("change", () => updateSelectedFiles(cameraInput.files, "camera"));
+    function evalBlocks(card, blocks, sep) {
+      const list = Array.isArray(blocks) ? blocks : [];
+      const parts = list.map(t => resolveTokenValue(card, t)).filter(Boolean);
+      return parts.join(sep ?? "");
+    }
 
+    function composeVcardFields(rawCard, rules) {
+      const lastName = evalBlocks(rawCard, rules.lastNameBlocks, rules.lastNameSep);
+      const firstName = evalBlocks(rawCard, rules.firstNameBlocks, rules.firstNameSep);
+
+      let fn = "";
+      if (rules.fnMode === "custom") {
+        fn = evalBlocks(rawCard, rules.fnBlocks, rules.fnSep);
+      }
+      if (!fn) {
+        if (lastName && firstName) {
+          const hasCjk = /[\u4e00-\u9fff]/.test(lastName + firstName);
+          fn = hasCjk ? `${lastName}${firstName}` : `${firstName} ${lastName}`;
+        } else {
+          fn = firstName || lastName || rawCard.company_short || rawCard.company || "聯絡人";
+        }
+      }
+
+      let department = String(rawCard.department || "").trim();
+      let title = String(rawCard.title || "").trim();
+      let notesParts = [];
+      if (rawCard.notes) notesParts.push(rawCard.notes.trim());
+
+      if (rules.deptTitleMode === "merge_dept") {
+        if (title) {
+          department = department
+            ? (department.includes(title) ? department : `${department}${rules.deptTitleSep || "-"}${title}`)
+            : title;
+          title = "";
+        }
+      } else if (rules.deptTitleMode === "title_in_notes") {
+        if (title) {
+          notesParts.push(`職稱: ${title}`);
+          title = "";
+        }
+      }
+
+      const usedEn =
+        (rules.lastNameBlocks || []).includes("english_name") ||
+        (rules.firstNameBlocks || []).includes("english_name") ||
+        (rules.fnMode === "custom" && (rules.fnBlocks || []).includes("english_name")) ||
+        fn.includes(rawCard.english_name || "\u0000");
+
+      if (rawCard.english_name && !usedEn && rules.englishNameMode === "notes") {
+        notesParts.push(`英文名: ${rawCard.english_name}`);
+      }
+
+      return {
+        last_name: lastName,
+        first_name: firstName,
+        fn,
+        company: String(rawCard.company || "").trim(),
+        department,
+        title,
+        mobile: formatBasePhone(rawCard.mobile, rules.phoneStyle),
+        work_phone: formatPhoneWithExt(rawCard.work_phone, rawCard.work_ext, rules.phoneStyle, rules.extStyle),
+        fax: formatBasePhone(rawCard.fax, rules.phoneStyle),
+        email: String(rawCard.email || "").trim(),
+        website: String(rawCard.website || "").trim(),
+        postal_code: String(rawCard.postal_code || "").trim(),
+        address: String(rawCard.address || "").trim(),
+        notes: notesParts.filter(Boolean).join(" | ")
+      };
+    }
+
+    // ---------- 5. vCard / Big5 / CSV / ZIP / EML 產生器 ----------
+    function escapeVcardText(text) {
+      if (!text) return "";
+      return String(text)
+        .replace(/\\/g, "\\\\")
+        .replace(/;/g, "\\;")
+        .replace(/,/g, "\\,")
+        .replace(/\r\n/g, "\\n")
+        .replace(/\n/g, "\\n");
+    }
+
+    function foldVcardLine(line, limit = 75) {
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder("utf-8");
+      const raw = encoder.encode(line);
+      if (raw.length <= limit) return line;
+      const chunks = [];
+      let start = 0;
+      let first = true;
+      while (start < raw.length) {
+        const maxLen = first ? limit : limit - 1;
+        let end = Math.min(start + maxLen, raw.length);
+        while (end < raw.length && (raw[end] & 0xc0) === 0x80) end -= 1;
+        chunks.push((first ? "" : " ") + decoder.decode(raw.slice(start, end)));
+        start = end;
+        first = false;
+      }
+      return chunks.join("\r\n");
+    }
+
+    let cachedBig5Map = null;
+    function getBig5EncodeMap() {
+      if (cachedBig5Map) return cachedBig5Map;
+      const map = new Map();
+      const leadRanges = [];
+      for (let b1 = 0xa1; b1 <= 0xf9; b1++) leadRanges.push(b1);
+      for (let b1 = 0x81; b1 <= 0xa0; b1++) leadRanges.push(b1);
+      for (let b1 = 0xfa; b1 <= 0xfe; b1++) leadRanges.push(b1);
+
+      const trailBytes = [];
+      for (let b2 = 0x40; b2 <= 0x7e; b2++) trailBytes.push(b2);
+      for (let b2 = 0xa1; b2 <= 0xfe; b2++) trailBytes.push(b2);
+
+      const totalPairs = leadRanges.length * trailBytes.length;
+      const buf = new Uint8Array(totalPairs * 3);
+      const pairList = [];
+      let pos = 0;
+      for (const b1 of leadRanges) {
+        for (const b2 of trailBytes) {
+          buf[pos++] = b1;
+          buf[pos++] = b2;
+          buf[pos++] = 0x0a;
+          pairList.push([b1, b2]);
+        }
+      }
+      const decoded = new TextDecoder("big5", { fatal: false }).decode(buf).split("\n");
+      for (let i = 0; i < pairList.length; i++) {
+        const ch = decoded[i];
+        if (ch && ch.length === 1 && ch !== "\uFFFD" && !map.has(ch)) {
+          map.set(ch, pairList[i]);
+        }
+      }
+      cachedBig5Map = map;
+      return map;
+    }
+
+    function encodeStringToBig5Bytes(text) {
+      const map = getBig5EncodeMap();
+      const out = [];
+      for (const ch of String(text || "")) {
+        const code = ch.codePointAt(0);
+        if (code < 0x80) {
+          out.push(code);
+        } else {
+          const pair = map.get(ch);
+          if (pair) out.push(pair[0], pair[1]);
+          else out.push(0x3f);
+        }
+      }
+      return new Uint8Array(out);
+    }
+
+    function buildVcardText(rawCard, rules, formatOverride = null) {
+      const vcfFormat = formatOverride || rules.vcfFormat || "outlook_v21";
+      const composed = composeVcardFields(rawCard, rules);
+      const base64Photo = rules.embedPhoto ? (rawCard._avatarBase64 || null) : null;
+
+      if (vcfFormat === "outlook_v21") {
+        const clean = s => String(s || "").replace(/\r?\n/g, " ").trim();
+        const lines = [
+          "BEGIN:VCARD",
+          "VERSION:2.1",
+          `N:${clean(composed.last_name)};${clean(composed.first_name)};;;`,
+          `FN:${clean(composed.fn)}`
+        ];
+        if (composed.company || composed.department) {
+          lines.push(`ORG:${clean(composed.company)};${clean(composed.department)}`);
+        }
+        if (composed.title) lines.push(`TITLE:${clean(composed.title)}`);
+        if (composed.mobile) lines.push(`TEL;CELL;VOICE:${clean(composed.mobile)}`);
+        if (composed.work_phone) lines.push(`TEL;WORK;VOICE:${clean(composed.work_phone)}`);
+        if (composed.fax) lines.push(`TEL;WORK;FAX:${clean(composed.fax)}`);
+        if (composed.email) lines.push(`EMAIL;PREF;INTERNET:${clean(composed.email)}`);
+        if (composed.website) lines.push(`URL:${clean(composed.website)}`);
+        if (composed.address || composed.postal_code) {
+          lines.push(`ADR;WORK:;;${clean(composed.address)};;;${clean(composed.postal_code)};`);
+        }
+        if (composed.notes) lines.push(`NOTE:${clean(composed.notes)}`);
+        if (base64Photo) {
+          const b64Chunks = base64Photo.match(/.{1,74}/g) || [];
+          lines.push("PHOTO;ENCODING=BASE64;TYPE=JPEG:");
+          for (const chunk of b64Chunks) lines.push(" " + chunk);
+          lines.push("");
+        }
+        lines.push("END:VCARD");
+        return lines.join("\r\n") + "\r\n";
+      }
+
+      const lines = [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        `N;CHARSET=UTF-8:${escapeVcardText(composed.last_name)};${escapeVcardText(composed.first_name)};;;`,
+        `FN;CHARSET=UTF-8:${escapeVcardText(composed.fn)}`
+      ];
+      if (composed.company || composed.department) {
+        lines.push(`ORG;CHARSET=UTF-8:${escapeVcardText(composed.company)};${escapeVcardText(composed.department)}`);
+      }
+      if (composed.title) lines.push(`TITLE;CHARSET=UTF-8:${escapeVcardText(composed.title)}`);
+      if (composed.mobile) lines.push(`TEL;TYPE=CELL,VOICE:${composed.mobile}`);
+      if (composed.work_phone) lines.push(`TEL;TYPE=WORK,VOICE:${composed.work_phone}`);
+      if (composed.fax) lines.push(`TEL;TYPE=WORK,FAX:${composed.fax}`);
+      if (composed.email) lines.push(`EMAIL;TYPE=INTERNET,WORK:${composed.email}`);
+      if (composed.website) lines.push(`URL:${composed.website}`);
+      if (composed.address || composed.postal_code) {
+        lines.push(`ADR;TYPE=WORK;CHARSET=UTF-8:;;${escapeVcardText(composed.address)};;;${escapeVcardText(composed.postal_code)};`);
+      }
+      if (composed.notes) lines.push(`NOTE;CHARSET=UTF-8:${escapeVcardText(composed.notes)}`);
+      if (base64Photo) lines.push(`PHOTO;ENCODING=b;TYPE=JPEG:${base64Photo}`);
+      lines.push("END:VCARD");
+      return lines.map(line => foldVcardLine(line)).join("\r\n") + "\r\n";
+    }
+
+    function encodeVcardBytes(text, vcfFormat) {
+      if (vcfFormat === "outlook_v21") return encodeStringToBig5Bytes(text);
+      return new TextEncoder().encode(text);
+    }
+
+    function buildCsvBytes(cards, rules, formatOverride = null) {
+      const vcfFormat = formatOverride || rules.vcfFormat || "outlook_v21";
+      const asBig5 = vcfFormat === "outlook_v21";
+      const headers = [
+        "First Name", "Last Name", "Company", "Department", "Job Title",
+        "Mobile Phone", "Business Phone", "Business Fax", "E-mail Address",
+        "Web Page", "Business Street", "Business Postal Code", "Notes"
+      ];
+      const csvCell = v => `"${String(v || "").replace(/"/g, '""')}"`;
+      const rows = [headers.map(csvCell).join(",")];
+      for (const raw of cards) {
+        const c = composeVcardFields(raw, rules);
+        rows.push([
+          c.first_name, c.last_name, c.company, c.department, c.title,
+          c.mobile, c.work_phone, c.fax, c.email,
+          c.website, c.address, c.postal_code, c.notes
+        ].map(csvCell).join(","));
+      }
+      const rawText = rows.join("\r\n");
+      if (asBig5) return encodeStringToBig5Bytes(rawText);
+      return new TextEncoder().encode("\uFEFF" + rawText);
+    }
+
+    function sanitizeFilename(name) {
+      return String(name || "contact").replace(/[\\/:*?"<>|]+/g, "_").trim() || "contact";
+    }
+
+    function makeUniqueVcfFilenames(cards, rules) {
+      const counts = new Map();
+      return cards.map((card, idx) => {
+        const composed = composeVcardFields(card, rules);
+        const base = sanitizeFilename(composed.fn || `contact_${idx + 1}`);
+        const n = (counts.get(base) || 0) + 1;
+        counts.set(base, n);
+        return n === 1 ? `${base}.vcf` : `${base}_${n}.vcf`;
+      });
+    }
+
+    // 純 JS 零相依 ZIP 打包器（PKZIP Store + IEEE 802.3 CRC32 + UTF-8 Flag 0x0800）
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(bytes) {
+      let crc = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    function getDosDateTime(date = new Date()) {
+      const yr = Math.max(1980, date.getFullYear());
+      const dosTime = ((date.getHours() & 0x1f) << 11) | ((date.getMinutes() & 0x3f) << 5) | ((date.getSeconds() >> 1) & 0x1f);
+      const dosDate = (((yr - 1980) & 0x7f) << 9) | (((date.getMonth() + 1) & 0x0f) << 5) | (date.getDate() & 0x1f);
+      return { dosTime, dosDate };
+    }
+
+    function buildZipBytes(entries) {
+      const encoder = new TextEncoder();
+      const { dosTime, dosDate } = getDosDateTime();
+      const localChunks = [];
+      const centralChunks = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = encoder.encode(entry.name);
+        const dataBytes = entry.bytes instanceof Uint8Array ? entry.bytes : new Uint8Array(entry.bytes);
+        const crc = crc32(dataBytes);
+
+        // Local File Header (30 bytes + name)
+        const lh = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(lh.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true); // UTF-8 filename flag
+        lv.setUint16(8, 0, true);      // Store
+        lv.setUint16(10, dosTime, true);
+        lv.setUint16(12, dosDate, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, dataBytes.length, true);
+        lv.setUint32(22, dataBytes.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        lh.set(nameBytes, 30);
+
+        localChunks.push(lh, dataBytes);
+
+        // Central Directory Header (46 bytes + name)
+        const ch = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(ch.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, dosTime, true);
+        cv.setUint16(14, dosDate, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, dataBytes.length, true);
+        cv.setUint32(24, dataBytes.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        ch.set(nameBytes, 46);
+
+        centralChunks.push(ch);
+        offset += lh.length + dataBytes.length;
+      }
+
+      const centralSize = centralChunks.reduce((acc, b) => acc + b.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      const totalSize = offset + centralSize + eocd.length;
+      const out = new Uint8Array(totalSize);
+      let cursor = 0;
+      for (const b of localChunks) { out.set(b, cursor); cursor += b.length; }
+      for (const b of centralChunks) { out.set(b, cursor); cursor += b.length; }
+      out.set(eocd, cursor);
+      return out;
+    }
+
+    // Base64 與 RFC 5322 .eml 產生器（分塊編碼避免 stack overflow）
+    function uint8ToBase64(bytes) {
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        const slice = bytes.subarray(i, i + chunkSize);
+        let seg = "";
+        for (let j = 0; j < slice.length; j++) seg += String.fromCharCode(slice[j]);
+        binary += seg;
+      }
+      return btoa(binary);
+    }
+
+    function wrapBase64(b64, width = 76) {
+      const lines = [];
+      for (let i = 0; i < b64.length; i += width) {
+        lines.push(b64.slice(i, i + width));
+      }
+      return lines.join("\r\n");
+    }
+
+    function encodeRfc2047Utf8(text) {
+      const bytes = new TextEncoder().encode(String(text || ""));
+      if (!bytes.length) return "";
+      if (/^[\x20-\x7e]*$/.test(text) && !/[=?]/.test(text)) return text;
+      const b64 = uint8ToBase64(bytes);
+      return `=?UTF-8?B?${b64}?=`;
+    }
+
+    function parseEmailList(rawText) {
+      return String(rawText || "")
+        .split(/[;,\s\r\n]+/)
+        .map(s => s.trim())
+        .filter(s => s.includes("@"));
+    }
+
+    function buildOutlookEmlBytes({ toList, ccList, subject, cards, rules, vcfFormat, includeCsv }) {
+      const boundary = `----=_CARDVCF_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+      const filenames = makeUniqueVcfFilenames(cards, rules);
+
+      const summaryLines = [
+        `您好，`,
+        `附上本次整理的名片聯絡人檔案（共 ${cards.length} 筆，每張名片皆已存為獨立 .vcf 附件，點擊附件即可匯入通訊錄）：`,
+        ""
+      ];
+      cards.forEach((raw, idx) => {
+        const c = composeVcardFields(raw, rules);
+        const info = [c.company, c.department, c.title].filter(Boolean).join(" / ");
+        const contact = [c.mobile, c.work_phone, c.email].filter(Boolean).join(" · ");
+        summaryLines.push(`${idx + 1}. ${c.fn}${info ? `（${info}）` : ""}${contact ? ` — ${contact}` : ""}`);
+      });
+      summaryLines.push("", "— 由名片辨識工具產生");
+
+      const bodyB64 = wrapBase64(uint8ToBase64(new TextEncoder().encode(summaryLines.join("\r\n"))));
+
+      const headers = [
+        "X-Unsent: 1",
+        "MIME-Version: 1.0",
+        `Date: ${new Date().toUTCString()}`
+      ];
+      if (toList && toList.length) headers.push(`To: ${toList.join(", ")}`);
+      if (ccList && ccList.length) headers.push(`Cc: ${ccList.join(", ")}`);
+      headers.push(`Subject: ${encodeRfc2047Utf8(subject || `名片辨識匯出（${cards.length} 筆）`)}`);
+      headers.push(`Content-Type: multipart/mixed; boundary="${boundary}"`);
+
+      const parts = [headers.join("\r\n"), "", `--${boundary}`];
+      parts.push(
+        `Content-Type: text/plain; charset="UTF-8"`,
+        `Content-Transfer-Encoding: base64`,
+        "",
+        bodyB64
+      );
+
+      cards.forEach((raw, idx) => {
+        const fname = filenames[idx];
+        const encName = encodeRfc2047Utf8(fname);
+        const vcfText = buildVcardText(raw, rules, vcfFormat);
+        const vcfBytes = encodeVcardBytes(vcfText, vcfFormat);
+        const attB64 = wrapBase64(uint8ToBase64(vcfBytes));
+        parts.push(
+          `--${boundary}`,
+          `Content-Type: text/vcard; name="${encName}"`,
+          `Content-Transfer-Encoding: base64`,
+          `Content-Disposition: attachment; filename="${encName}"`,
+          "",
+          attB64
+        );
+      });
+
+      if (includeCsv) {
+        const csvFname = "outlook_contacts.csv";
+        const csvBytes = buildCsvBytes(cards, rules, vcfFormat);
+        const csvB64 = wrapBase64(uint8ToBase64(csvBytes));
+        parts.push(
+          `--${boundary}`,
+          `Content-Type: text/csv; name="${csvFname}"`,
+          `Content-Transfer-Encoding: base64`,
+          `Content-Disposition: attachment; filename="${csvFname}"`,
+          "",
+          csvB64
+        );
+      }
+
+      parts.push(`--${boundary}--`, "");
+      return new TextEncoder().encode(parts.join("\r\n"));
+    }
+
+    // ---------- 6. 影像處理、PDF 渲染與縮圖裁切 ----------
     async function buildPageItems(files) {
       const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name));
       const items = [];
@@ -684,14 +1893,16 @@
         const page = await item.pdf.getPage(item.pageNum);
         const origViewport = page.getViewport({ scale: 1.0 });
         const maxSide = Math.max(origViewport.width, origViewport.height);
-        const scale = Math.max(2.2, 2600 / maxSide);
+        const isLargeSheet = maxSide > 450; // A4 拼貼多張掃描頁
+        const targetMax = isLargeSheet ? 2200 : 1500;
+        const scale = Math.max(isLargeSheet ? 2.2 : 1.8, targetMax / maxSide);
         const viewport = page.getViewport({ scale });
 
         const canvas = document.createElement("canvas");
         canvas.width = Math.round(viewport.width);
         canvas.height = Math.round(viewport.height);
         await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
-        return canvas;
+        return { canvas, isLargeSheet };
       }
       return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(item.file);
@@ -702,14 +1913,16 @@
           canvas.height = img.naturalHeight;
           canvas.getContext("2d").drawImage(img, 0, 0);
           URL.revokeObjectURL(url);
-          resolve(canvas);
+          resolve({ canvas, isLargeSheet: Math.max(img.naturalWidth, img.naturalHeight) > 2200 });
         };
         img.onerror = reject;
         img.src = url;
       });
     }
 
-    function compressCanvasForOcr(sourceCanvas, maxEdge = 1600, quality = 0.85) {
+    function compressCanvasForOcr(sourceCanvas, isLargeSheet) {
+      const maxEdge = isLargeSheet ? 2200 : 1500;
+      const quality = isLargeSheet ? 0.86 : 0.82;
       const w = sourceCanvas.width;
       const h = sourceCanvas.height;
       const longest = Math.max(w, h);
@@ -789,379 +2002,107 @@
       out.width = canvasSize;
       out.height = canvasSize;
       const ctx = out.getContext("2d");
-
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvasSize, canvasSize);
       const offsetX = Math.floor((canvasSize - newW) / 2);
       const offsetY = Math.floor((canvasSize - newH) / 2);
-
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(sourceCanvas, offsetX, offsetY, newW, newH);
-
       ctx.strokeStyle = "rgb(220, 220, 220)";
       ctx.lineWidth = 1;
       ctx.strokeRect(offsetX + 0.5, offsetY + 0.5, newW - 1, newH - 1);
-
       const dataUrl = out.toDataURL("image/jpeg", 0.85);
       return { dataUrl, base64: dataUrl.split(",")[1] };
     }
 
-    // ---------- 4. 規則組裝與欄位正規化 ----------
-    function buildDynamicSystemPrompt(rules) {
-      let nameRule;
-      if (rules.nameStyle === "company_dash_name") {
-        nameRule =
-          "1. 名字與姓氏 (first_name, last_name)：\n" +
-          "   - first_name 格式為「公司簡稱-姓名」（例如「台積電-王小明」），公司簡稱取台灣常用簡稱或去除「股份/有限/公司」後的核心名稱。\n" +
-          "   - last_name 一律留空字串 \"\"。";
-      } else if (rules.nameStyle === "full_in_last_name") {
-        nameRule =
-          "1. 名字與姓氏 (first_name, last_name)：\n" +
-          "   - 不要加任何公司簡稱，將完整姓名全部填入 last_name（例如「王小明」或「Jason Lin」）。\n" +
-          "   - first_name 一律留空字串 \"\"。";
-      } else {
-        nameRule =
-          "1. 名字與姓氏 (first_name, last_name)：\n" +
-          "   - last_name 填入姓氏（例如「林」或「Lin」），first_name 填入名字（例如「建志」或「Jason」）；若無法確定拆姓氏，姓氏留空、全名放 first_name。";
+    async function ensureCardAvatar(card) {
+      if (!currentRules.embedPhoto) return null;
+      if (card._avatarBase64 && card._avatarUrl && !card._avatarDirty) {
+        return { base64: card._avatarBase64, dataUrl: card._avatarUrl };
       }
-
-      const titleRule =
-        rules.titleMode === "merge_department"
-          ? "3. 部門與職稱 (department, title)：\n" +
-            "   - department 格式為「部門-職稱」（無部門則直接填職稱，無職稱則直接填部門）。\n" +
-            "   - title 一律留空字串 \"\"。"
-          : "3. 部門與職稱 (department, title)：\n" +
-            "   - department 僅填部門名稱；title 獨立填寫職稱名稱。";
-
-      const extRule =
-        `5. 公司市話 (work_phone)：若有分機請以「${rules.extStyle}」串接（例如 02-2345-6789${rules.extStyle}123）；無分機直接填市話。`;
-
-      const extraRule = rules.customPrompt ? `\n\n使用者額外補充規則：\n${rules.customPrompt}` : "";
-
-      return (
-        "你是一位專精於多語系商務名片的 OCR 與欄位擷取專家，請嚴格依以下規則輸出 JSON：\n\n" +
-        nameRule + "\n" +
-        "2. 公司 (company)：填入名片上的完整公司全銜。\n" +
-        titleRule + "\n" +
-        "4. 手機 (mobile)：行動電話號碼，保留清楚易讀格式。\n" +
-        extRule + "\n" +
-        "6. 傳真 (fax) 與網址 (website)：若名片上有標示則填入，沒有則留空字串 \"\"。\n" +
-        "7. 郵遞區號與地址 (postal_code, address)：postal_code 獨立放郵遞區號數字（未標示則留空），address 僅保留不含郵遞區號的純地址。\n" +
-        "8. 電子郵件 (email) 與備註 (notes)：依名片填入；若有其他補充（如統編、Line ID）可放 notes。\n" +
-        "9. 英文名 (english_name)：若名片同時有中文名與英文名，將英文名另外記於此欄；純英文名片則留空。\n" +
-        "10. 多張名片與裁切框 (box_2d)：若同一頁內有多張名片（例如 A4 拼貼掃描多張），請為每一張名片分別建立一個獨立物件，並各自以原圖 0~1000 正規化座標 [ymin, xmin, ymax, xmax] 精準標出該張名片的範圍；若整張圖僅有一張滿版掃描名片，填 [0, 0, 1000, 1000]。" +
-        extraRule
-      );
+      const pageNum = parseInt(card.photo, 10);
+      const rawCanvas = Number.isFinite(pageNum) ? lastCachedCanvases.get(pageNum) : null;
+      if (!rawCanvas) return null;
+      const oriented = cropAndOrientCanvas(rawCanvas, card.box_2d, card.rotate_deg, currentRules.autoCrop);
+      const av = makeInscribedAvatar(oriented, 900);
+      card._avatarBase64 = av.base64;
+      card._avatarUrl = av.dataUrl;
+      card._avatarDirty = false;
+      return av;
     }
 
-    const CARD_PROPERTIES = {
-      first_name: { type: "string" },
-      last_name: { type: "string" },
-      company: { type: "string" },
-      department: { type: "string" },
-      title: { type: "string" },
-      mobile: { type: "string" },
-      work_phone: { type: "string" },
-      fax: { type: "string" },
-      email: { type: "string" },
-      website: { type: "string" },
-      postal_code: { type: "string" },
-      address: { type: "string" },
-      notes: { type: "string" },
-      english_name: { type: "string" },
-      box_2d: { type: "array", items: { type: "integer" } }
-    };
-    const CARD_REQUIRED = Object.keys(CARD_PROPERTIES);
+    // ---------- 7. AI API 呼叫與併發池 ----------
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-    // Gemini JSON Schema 使用大寫 TYPE
-    function toGeminiSchema(obj) {
-      if (Array.isArray(obj)) return obj.map(toGeminiSchema);
-      if (obj && typeof obj === "object") {
-        const out = {};
-        for (const [k, v] of Object.entries(obj)) {
-          if (k === "additionalProperties") continue;
-          out[k] = k === "type" && typeof v === "string" ? v.toUpperCase() : toGeminiSchema(v);
-        }
-        return out;
-      }
-      return obj;
-    }
-
-    const OPENAI_SCHEMA = {
-      type: "object",
-      properties: {
-        cards: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: CARD_PROPERTIES,
-            required: CARD_REQUIRED,
-            additionalProperties: false
-          }
-        }
-      },
-      required: ["cards"],
-      additionalProperties: false
-    };
-
-    const GEMINI_SCHEMA = toGeminiSchema(OPENAI_SCHEMA);
-
-    function splitZipAndAddress(rawPostal, rawAddress) {
-      let postal = String(rawPostal || "").replace(/\D/g, "");
-      let addr = String(rawAddress || "").trim();
-      const leadingMatch = addr.match(/^(\d{3,6})[\s\-]*(.+)$/);
-      if (leadingMatch) {
-        if (!postal) postal = leadingMatch[1];
-        addr = leadingMatch[2].trim();
-      }
-      return { postal, addr };
-    }
-
-    async function resolveZip33(postal, addr) {
-      if (/^\d{6}$/.test(postal)) return postal;
-      if (!addr) return postal;
-      if (zipCache.has(addr)) return zipCache.get(addr);
-      try {
-        const url = `https://zip5.5432.tw/zip5json.py?adrs=${encodeURIComponent(addr)}`;
-        const res = await fetch(url);
-        if (res.ok) {
-          const data = await res.json();
-          const z6 = String(data.zipcode6 || data.zipcode || "").replace(/\D/g, "");
-          if (z6.length >= 5) {
-            zipCache.set(addr, z6);
-            return z6;
-          }
-        }
-      } catch (e) {
-        console.warn("郵遞區號查詢失敗：", e);
-      }
-      return postal;
-    }
-
-    function splitTaiwanAreaAndLocal(digits) {
-      if (digits.startsWith("0800") && digits.length === 10) {
-        return { kind: "tollfree", area: "0800", local: digits.slice(4) };
-      }
-      if (digits.startsWith("09") && digits.length === 10) {
-        return { kind: "mobile", area: "", local: digits };
-      }
-      const threeDigitAreas = ["0836", "037", "049", "089", "082"];
-      for (const ac of threeDigitAreas) {
-        if (digits.startsWith(ac) && digits.length >= ac.length + 5) {
-          return { kind: "landline", area: ac, local: digits.slice(ac.length) };
-        }
-      }
-      if (/^0[2-8]/.test(digits) && (digits.length === 9 || digits.length === 10)) {
-        return { kind: "landline", area: digits.slice(0, 2), local: digits.slice(2) };
-      }
-      return null;
-    }
-
-    function formatLocalChunk(local) {
-      if (local.length === 8) return `${local.slice(0, 4)}-${local.slice(4)}`;
-      if (local.length === 7) return `${local.slice(0, 3)}-${local.slice(3)}`;
-      if (local.length === 6) return `${local.slice(0, 3)}-${local.slice(3)}`;
-      return local;
-    }
-
-    function formatBasePhone(rawBase, phoneStyle) {
-      const cleanedRaw = String(rawBase || "").trim();
-      if (!cleanedRaw || phoneStyle === "original") return cleanedRaw;
-
-      const hasPlus = cleanedRaw.startsWith("+");
-      // 處理台灣名片常見 +886 (0)2-xxxx-xxxx 的冗餘 0
-      const withoutDummyZero = hasPlus
-        ? cleanedRaw.replace(/^\+886[\s\-]*\(\s*0\s*\)/, "+886")
-        : cleanedRaw;
-      const digits = withoutDummyZero.replace(/\D/g, "");
-      if (!digits) return cleanedRaw;
-
-      if (phoneStyle === "digits_only") {
-        return (hasPlus ? "+" : "") + digits;
-      }
-
-      // 橫槓或括弧格式化（優先辨識台灣號碼與 +886）
-      let prefix = "";
-      let nationalDigits = digits;
-      if (hasPlus && digits.startsWith("886")) {
-        prefix = "+886";
-        nationalDigits = digits.slice(3);
-        if (!nationalDigits.startsWith("0")) {
-          nationalDigits = "0" + nationalDigits;
-        }
-      } else if (hasPlus) {
-        return cleanedRaw.replace(/[()\s]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
-      }
-
-      const parsed = splitTaiwanAreaAndLocal(nationalDigits);
-      if (!parsed) {
-        return phoneStyle === "hyphen"
-          ? cleanedRaw.replace(/[()\s]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "")
-          : cleanedRaw;
-      }
-
-      if (parsed.kind === "mobile") {
-        if (prefix) {
-          return `${prefix}-9${parsed.local.slice(2, 4)}-${parsed.local.slice(4, 7)}-${parsed.local.slice(7)}`;
-        }
-        return `${parsed.local.slice(0, 4)}-${parsed.local.slice(4, 7)}-${parsed.local.slice(7)}`;
-      }
-      if (parsed.kind === "tollfree") {
-        return `${parsed.area}-${parsed.local.slice(0, 3)}-${parsed.local.slice(3)}`;
-      }
-
-      const localFormatted = formatLocalChunk(parsed.local);
-      if (prefix) {
-        const shortArea = parsed.area.replace(/^0/, "");
-        return phoneStyle === "paren_area"
-          ? `${prefix} (${shortArea}) ${localFormatted}`
-          : `${prefix}-${shortArea}-${localFormatted}`;
-      }
-      return phoneStyle === "paren_area"
-        ? `(${parsed.area}) ${localFormatted}`
-        : `${parsed.area}-${localFormatted}`;
-    }
-
-    function normalizePhone(rawPhone, phoneStyle, extStyle) {
-      const text = String(rawPhone || "").trim();
-      if (!text) return "";
-      const match = text.match(/^(.+?)\s*(?:,,|,|#|ext\.?|extension|分機|轉)\s*([0-9]+)\s*$/i);
-      if (match) {
-        const baseFormatted = formatBasePhone(match[1].trim().replace(/[,\-]+$/, ""), phoneStyle);
-        return `${baseFormatted}${extStyle}${match[2].trim()}`;
-      }
-      return formatBasePhone(text, phoneStyle);
-    }
-
-    function normalizeCardByRules(card, rules) {
-      const rawMobile = String(card.mobile || "").trim();
-      const rawWorkPhone = String(card.work_phone || "").trim();
-      const rawFax = String(card.fax || "").trim();
-
-      const out = {
-        first_name: String(card.first_name || "").trim(),
-        last_name: String(card.last_name || "").trim(),
-        company: String(card.company || "").trim(),
-        department: String(card.department || "").trim(),
-        title: String(card.title || "").trim(),
-        mobile: normalizePhone(rawMobile, rules.phoneStyle, rules.extStyle),
-        work_phone: normalizePhone(rawWorkPhone, rules.phoneStyle, rules.extStyle),
-        fax: normalizePhone(rawFax, rules.phoneStyle, rules.extStyle),
-        _rawMobile: card._rawMobile ?? rawMobile,
-        _rawWorkPhone: card._rawWorkPhone ?? rawWorkPhone,
-        _rawFax: card._rawFax ?? rawFax,
-        email: String(card.email || "").trim(),
-        website: String(card.website || "").trim(),
-        postal_code: "",
-        address: "",
-        notes: String(card.notes || "").trim(),
-        english_name: String(card.english_name || "").trim(),
-        box_2d: Array.isArray(card.box_2d) ? card.box_2d : [0, 0, 1000, 1000],
-        rotate_deg: Number(card.rotate_deg) || 0,
-        photo: String(card.photo || "").trim()
-      };
-
-      if (rules.nameStyle === "company_dash_name") {
-        if (out.last_name && out.first_name && !out.first_name.includes(out.last_name)) {
-          out.first_name = `${out.last_name}${out.first_name}`;
-        }
-        out.last_name = "";
-      } else if (rules.nameStyle === "full_in_last_name") {
-        if (out.first_name) {
-          if (!out.last_name) {
-            out.last_name = out.first_name;
-          } else if (!out.last_name.includes(out.first_name)) {
-            const hasCjk = /[\u4e00-\u9fff]/.test(out.last_name + out.first_name);
-            out.last_name = hasCjk ? `${out.last_name}${out.first_name}` : `${out.first_name} ${out.last_name}`;
-          }
-          out.first_name = "";
-        }
-      }
-
-      if (rules.titleMode === "merge_department") {
-        if (out.title) {
-          if (out.department && !out.department.includes(out.title)) {
-            out.department = `${out.department}-${out.title}`;
-          } else if (!out.department) {
-            out.department = out.title;
-          }
-          out.title = "";
-        }
-      }
-
-      if (out.english_name) {
-        if (rules.englishName === "auto_merge") {
-          if (rules.nameStyle === "full_in_last_name") {
-            if (!out.last_name.includes(out.english_name)) {
-              out.last_name = `${out.last_name} ${out.english_name}`.trim();
-            }
-          } else if (!out.first_name.includes(out.english_name)) {
-            out.first_name = `${out.first_name} ${out.english_name}`.trim();
-          }
-        } else if (rules.englishName === "notes" && !out.notes.includes(out.english_name)) {
-          out.notes = [out.notes, `英文名: ${out.english_name}`].filter(Boolean).join(" | ");
-        }
-      }
-
-      const { postal, addr } = splitZipAndAddress(card.postal_code, card.address);
-      out.postal_code = postal;
-      out.address = addr;
-      return out;
-    }
-
-    // ---------- 5. AI API 呼叫 (Gemini & OpenAI) ----------
     async function callGemini(base64Jpeg, fileName, pageNum, apiKey, preferredModel, systemPrompt) {
-      const candidates = [preferredModel].concat(
-        ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash"].filter(m => m !== preferredModel)
-      );
+      const fallbacks = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"];
+      const candidates = [preferredModel, ...fallbacks.filter(m => m !== preferredModel)];
       let lastErr = null;
+
       for (const m of candidates) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 30000);
-        try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
-          const resp = await fetch(url, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": apiKey
-            },
-            signal: controller.signal,
-            body: JSON.stringify({
-              system_instruction: { parts: [{ text: systemPrompt }] },
-              contents: [{
-                parts: [
-                  { inline_data: { mime_type: "image/jpeg", data: base64Jpeg } },
-                  { text: `原檔名：${fileName}，第 ${pageNum} 頁。請依系統規則辨識所有欄位。` }
-                ]
-              }],
-              generationConfig: {
-                responseMimeType: "application/json",
-                responseSchema: GEMINI_SCHEMA
+        let includeThinkingConfig = m.includes("gemini-4");
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 30000);
+          try {
+            const genConfig = {
+              responseMimeType: "application/json",
+              responseSchema: GEMINI_SCHEMA
+            };
+            if (includeThinkingConfig) {
+              genConfig.thinkingConfig = { thinkingLevel: "low" };
+            }
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
+            const resp = await fetch(url, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": apiKey
+              },
+              signal: controller.signal,
+              body: JSON.stringify({
+                system_instruction: { parts: [{ text: systemPrompt }] },
+                contents: [{
+                  parts: [
+                    { inline_data: { mime_type: "image/jpeg", data: base64Jpeg } },
+                    { text: `原檔名：${fileName}，第 ${pageNum} 頁。請依純原子 OCR 規則擷取每張名片。` }
+                  ]
+                }],
+                generationConfig: genConfig
+              })
+            });
+
+            if (!resp.ok) {
+              const errBody = await resp.text();
+              const msg = `HTTP ${resp.status}: ${errBody.slice(0, 200)}`;
+              if (resp.status === 400 && includeThinkingConfig) {
+                includeThinkingConfig = false;
+                continue;
               }
-            })
-          });
-          if (!resp.ok) {
-            const errBody = await resp.text();
-            const msg = `HTTP ${resp.status}: ${errBody.slice(0, 200)}`;
-            if (resp.status === 503 || resp.status === 504) {
-              lastErr = new Error(msg);
+              if (resp.status === 429 || resp.status === 503 || resp.status === 504) {
+                lastErr = new Error(msg);
+                await sleep(attempt === 0 ? 2000 : 5000);
+                continue;
+              }
+              throw new Error(msg);
+            }
+            const data = await resp.json();
+            const parts = data?.candidates?.[0]?.content?.parts || [];
+            const txt = parts.map(p => p.text || "").join("").trim();
+            const parsed = JSON.parse(txt);
+            return Array.isArray(parsed.cards) ? parsed.cards : [];
+          } catch (err) {
+            lastErr = err;
+            if (err.name === "AbortError") {
+              await sleep(1500);
               continue;
             }
-            throw new Error(msg);
+            if (String(err.message || "").includes("HTTP 429")) continue;
+            throw err;
+          } finally {
+            clearTimeout(timer);
           }
-          const data = await resp.json();
-          const parts = data?.candidates?.[0]?.content?.parts || [];
-          const txt = parts.map(p => p.text || "").join("").trim();
-          const parsed = JSON.parse(txt);
-          return Array.isArray(parsed.cards) ? parsed.cards : [];
-        } catch (err) {
-          lastErr = err;
-          if (err.name === "AbortError") continue;
-          throw err;
-        } finally {
-          clearTimeout(timer);
         }
       }
       throw lastErr || new Error("Gemini API 呼叫失敗");
@@ -1185,18 +2126,14 @@
               {
                 role: "user",
                 content: [
-                  { type: "text", text: `原檔名：${fileName}，第 ${pageNum} 頁。請依系統規則辨識所有欄位。` },
+                  { type: "text", text: `原檔名：${fileName}，第 ${pageNum} 頁。請依純原子 OCR 規則擷取每張名片。` },
                   { type: "image_url", image_url: { url: `data:image/jpeg;base64,${base64Jpeg}`, detail: "high" } }
                 ]
               }
             ],
             response_format: {
               type: "json_schema",
-              json_schema: {
-                name: "business_card_extraction",
-                strict: true,
-                schema: OPENAI_SCHEMA
-              }
+              json_schema: { name: "business_card_extraction", strict: true, schema: OPENAI_SCHEMA }
             }
           })
         });
@@ -1213,432 +2150,823 @@
       }
     }
 
-    // ---------- 6. vCard 與 CSV 產生 ----------
-    function escapeVcardText(text) {
-      if (!text) return "";
-      return String(text)
-        .replace(/\\/g, "\\\\")
-        .replace(/;/g, "\\;")
-        .replace(/,/g, "\\,")
-        .replace(/\r\n/g, "\\n")
-        .replace(/\n/g, "\\n");
-    }
-
-    function foldVcardLine(line, limit = 75) {
-      const encoder = new TextEncoder();
-      const decoder = new TextDecoder("utf-8");
-      const raw = encoder.encode(line);
-      if (raw.length <= limit) return line;
-      const chunks = [];
-      let start = 0;
-      let first = true;
-      while (start < raw.length) {
-        const maxLen = first ? limit : limit - 1;
-        let end = Math.min(start + maxLen, raw.length);
-        while (end < raw.length && (raw[end] & 0xc0) === 0x80) end -= 1;
-        chunks.push((first ? "" : " ") + decoder.decode(raw.slice(start, end)));
-        start = end;
-        first = false;
-      }
-      return chunks.join("\r\n");
-    }
-
-    function formatCardDisplayName(card, fallback) {
-      const f = (card.first_name || "").trim();
-      const l = (card.last_name || "").trim();
-      if (l && f) {
-        if (f.startsWith(l)) return f;
-        const hasCjk = /[\u4e00-\u9fff]/.test(l + f);
-        return hasCjk ? `${l}${f}` : `${f} ${l}`;
-      }
-      return f || l || (card.company || "").trim() || fallback;
-    }
-
-    let cachedBig5Map = null;
-
-    function getBig5EncodeMap() {
-      if (cachedBig5Map) return cachedBig5Map;
-      const map = new Map();
-      const leadRanges = [];
-      for (let b1 = 0xa1; b1 <= 0xf9; b1++) leadRanges.push(b1);
-      for (let b1 = 0x81; b1 <= 0xa0; b1++) leadRanges.push(b1);
-      for (let b1 = 0xfa; b1 <= 0xfe; b1++) leadRanges.push(b1);
-
-      const trailBytes = [];
-      for (let b2 = 0x40; b2 <= 0x7e; b2++) trailBytes.push(b2);
-      for (let b2 = 0xa1; b2 <= 0xfe; b2++) trailBytes.push(b2);
-
-      const totalPairs = leadRanges.length * trailBytes.length;
-      const buf = new Uint8Array(totalPairs * 3);
-      const pairList = [];
-      let pos = 0;
-      for (const b1 of leadRanges) {
-        for (const b2 of trailBytes) {
-          buf[pos++] = b1;
-          buf[pos++] = b2;
-          buf[pos++] = 0x0a;
-          pairList.push([b1, b2]);
-        }
-      }
-
-      const decoded = new TextDecoder("big5", { fatal: false }).decode(buf).split("\n");
-      for (let i = 0; i < pairList.length; i++) {
-        const ch = decoded[i];
-        if (ch && ch.length === 1 && ch !== "\uFFFD" && !map.has(ch)) {
-          map.set(ch, pairList[i]);
-        }
-      }
-      cachedBig5Map = map;
-      return map;
-    }
-
-    function encodeStringToBig5Bytes(text) {
-      const map = getBig5EncodeMap();
-      const out = [];
-      for (const ch of String(text || "")) {
-        const code = ch.codePointAt(0);
-        if (code < 0x80) {
-          out.push(code);
-        } else {
-          const pair = map.get(ch);
-          if (pair) {
-            out.push(pair[0], pair[1]);
-          } else {
-            out.push(0x3f); // '?'
+    async function resolveZip33(postal, addr) {
+      if (/^\d{6}$/.test(postal)) return postal;
+      if (!addr) return postal;
+      if (zipCache.has(addr)) return zipCache.get(addr);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      try {
+        const url = `https://zip5.5432.tw/zip5json.py?adrs=${encodeURIComponent(addr)}`;
+        const res = await fetch(url, { signal: controller.signal });
+        if (res.ok) {
+          const data = await res.json();
+          const z6 = String(data.zipcode6 || data.zipcode || "").replace(/\D/g, "");
+          if (z6.length >= 5) {
+            zipCache.set(addr, z6);
+            return z6;
           }
         }
+      } catch (e) {
+        // 逾時或網路阻擋時靜默保留原郵遞區號
+      } finally {
+        clearTimeout(timer);
       }
-      return new Uint8Array(out);
+      return postal;
     }
 
-    function buildVcard21OutlookBig5Text(card, base64Photo) {
-      const f = (card.first_name || "").trim();
-      const l = (card.last_name || "").trim();
-      const fn = formatCardDisplayName(card, "聯絡人");
-      const cleanOneLine = s => String(s || "").replace(/\r?\n/g, " ").trim();
-      const lines = [
-        "BEGIN:VCARD",
-        "VERSION:2.1",
-        `N:${cleanOneLine(l)};${cleanOneLine(f)};;;`,
-        `FN:${cleanOneLine(fn)}`
-      ];
+    // ---------- 8. DOM 參照與 UI 控制器 ----------
+    const $ = id => document.getElementById(id);
 
-      if (card.company || card.department) {
-        lines.push(`ORG:${cleanOneLine(card.company)};${cleanOneLine(card.department)}`);
-      }
-      if (card.title) lines.push(`TITLE:${cleanOneLine(card.title)}`);
-      if (card.mobile) lines.push(`TEL;CELL;VOICE:${cleanOneLine(card.mobile)}`);
-      if (card.work_phone) lines.push(`TEL;WORK;VOICE:${cleanOneLine(card.work_phone)}`);
-      if (card.fax) lines.push(`TEL;WORK;FAX:${cleanOneLine(card.fax)}`);
-      if (card.email) lines.push(`EMAIL;PREF;INTERNET:${cleanOneLine(card.email)}`);
-      if (card.website) lines.push(`URL:${cleanOneLine(card.website)}`);
-      if (card.address || card.postal_code) {
-        lines.push(`ADR;WORK:;;${cleanOneLine(card.address)};;;${cleanOneLine(card.postal_code)};`);
-      }
-      if (card.notes) lines.push(`NOTE:${cleanOneLine(card.notes)}`);
-      if (base64Photo) {
-        const b64Chunks = base64Photo.match(/.{1,74}/g) || [];
-        lines.push("PHOTO;ENCODING=BASE64;TYPE=JPEG:");
-        for (const chunk of b64Chunks) {
-          lines.push(" " + chunk);
-        }
-        lines.push("");
-      }
-      lines.push("END:VCARD");
-      return lines.join("\r\n") + "\r\n";
+    const openRulesBtn = $("openRulesBtn");
+    const openApiBtn = $("openApiBtn");
+    const quickRuleBtn = $("quickRuleBtn");
+    const navRuleBadge = $("navRuleBadge");
+    const navKeyDot = $("navKeyDot");
+    const navModelBadge = $("navModelBadge");
+    const inlineRuleDesc = $("inlineRuleDesc");
+
+    const dropzone = $("dropzone");
+    const fileInput = $("fileInput");
+    const cameraInput = $("cameraInput");
+    const queueWrap = $("queueWrap");
+    const queueSummary = $("queueSummary");
+    const queueList = $("queueList");
+    const clearQueueBtn = $("clearQueueBtn");
+    const ocrBtn = $("ocrBtn");
+    const progressWrap = $("progressWrap");
+    const progressFill = $("progressFill");
+    const statusText = $("statusText");
+
+    const toolbarCard = $("toolbarCard");
+    const selectAllBtn = $("selectAllBtn");
+    const deselectAllBtn = $("deselectAllBtn");
+    const invertSelBtn = $("invertSelBtn");
+    const selectedCountBadge = $("selectedCountBadge");
+    const dispatchCount = $("dispatchCount");
+    const toggleDispatchBtn = $("toggleDispatchBtn");
+    const downloadZipBtn = $("downloadZipBtn");
+    const downloadMergedBtn = $("downloadMergedBtn");
+    const downloadCsvBtn = $("downloadCsvBtn");
+    const dispatchPanel = $("dispatchPanel");
+
+    const colleagueChips = $("colleagueChips");
+    const newColleagueName = $("newColleagueName");
+    const newColleagueEmail = $("newColleagueEmail");
+    const addColleagueBtn = $("addColleagueBtn");
+    const emlToInput = $("emlToInput");
+    const emlCcInput = $("emlCcInput");
+    const emlSubjectInput = $("emlSubjectInput");
+    const emlEncodingSelect = $("emlEncodingSelect");
+    const emlIncludeCsv = $("emlIncludeCsv");
+    const savePastedColleaguesBtn = $("savePastedColleaguesBtn");
+    const buildEmlBtn = $("buildEmlBtn");
+    const resultsDiv = $("resultsDiv");
+
+    // Modal elements
+    const apiModal = $("apiModal");
+    const rulesModal = $("rulesModal");
+    const apiKeyInput = $("apiKeyInput");
+    const saveKeyBtn = $("saveKeyBtn");
+    const clearKeyBtn = $("clearKeyBtn");
+    const modelSelect = $("modelSelect");
+    const providerHint = $("providerHint");
+    const jsonInput = $("jsonInput");
+
+    const presetSelect = $("presetSelect");
+    const blockBuildersContainer = $("blockBuildersContainer");
+    const deptTitleModeSelect = $("deptTitleModeSelect");
+    const deptTitleSepSelect = $("deptTitleSepSelect");
+    const vcfFormatSelect = $("vcfFormatSelect");
+    const phoneStyleSelect = $("phoneStyleSelect");
+    const extStyleSelect = $("extStyleSelect");
+    const englishNameModeSelect = $("englishNameModeSelect");
+    const optEmbedPhoto = $("optEmbedPhoto");
+    const optAutoCrop = $("optAutoCrop");
+    const optZip33 = $("optZip33");
+    const customPromptInput = $("customPromptInput");
+    const rulePreviewBox = $("rulePreviewBox");
+    const resetRulesBtn = $("resetRulesBtn");
+
+    function setStatus(msg, type = "") {
+      statusText.textContent = msg;
+      statusText.className = "status-line" + (type ? " " + type : "");
     }
 
-    function buildVcard(card, base64Photo, vcfFormat = "vcard3_utf8") {
-      if (vcfFormat === "outlook_v21") {
-        return buildVcard21OutlookBig5Text(card, base64Photo);
-      }
-      const f = (card.first_name || "").trim();
-      const l = (card.last_name || "").trim();
-      const fn = formatCardDisplayName(card, "聯絡人");
-      const lines = [
-        "BEGIN:VCARD",
-        "VERSION:3.0",
-        `N;CHARSET=UTF-8:${escapeVcardText(l)};${escapeVcardText(f)};;;`,
-        `FN;CHARSET=UTF-8:${escapeVcardText(fn)}`
-      ];
-
-      if (card.company || card.department) {
-        lines.push(`ORG;CHARSET=UTF-8:${escapeVcardText(card.company)};${escapeVcardText(card.department)}`);
-      }
-      if (card.title) lines.push(`TITLE;CHARSET=UTF-8:${escapeVcardText(card.title)}`);
-      if (card.mobile) lines.push(`TEL;TYPE=CELL,VOICE:${card.mobile.trim()}`);
-      if (card.work_phone) lines.push(`TEL;TYPE=WORK,VOICE:${card.work_phone.trim()}`);
-      if (card.fax) lines.push(`TEL;TYPE=WORK,FAX:${card.fax.trim()}`);
-      if (card.email) lines.push(`EMAIL;TYPE=INTERNET,WORK:${card.email.trim()}`);
-      if (card.website) lines.push(`URL:${card.website.trim()}`);
-      if (card.address || card.postal_code) {
-        lines.push(
-          `ADR;TYPE=WORK;CHARSET=UTF-8:;;${escapeVcardText(card.address)};;;${escapeVcardText(card.postal_code)};`
-        );
-      }
-      if (card.notes) lines.push(`NOTE;CHARSET=UTF-8:${escapeVcardText(card.notes)}`);
-      if (base64Photo) lines.push(`PHOTO;ENCODING=b;TYPE=JPEG:${base64Photo}`);
-      lines.push("END:VCARD");
-      return lines.map(line => foldVcardLine(line)).join("\r\n") + "\r\n";
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
 
-    function makeVcardBlob(text, vcfFormat) {
-      if (vcfFormat === "outlook_v21") {
-        return new Blob([encodeStringToBig5Bytes(text)], { type: "text/vcard" });
-      }
-      return new Blob([text], { type: "text/vcard;charset=utf-8" });
-    }
+    function openModal(id) { $(id).classList.add("open"); }
+    function closeModal(id) { $(id).classList.remove("open"); }
 
-    function buildOutlookCsv(cards, asBig5 = false) {
-      const headers = [
-        "First Name", "Last Name", "Company", "Department", "Job Title",
-        "Mobile Phone", "Business Phone", "Business Fax", "E-mail Address",
-        "Web Page", "Business Street", "Business Postal Code", "Notes"
-      ];
-      const csvCell = v => `"${String(v || "").replace(/"/g, '""')}"`;
-      const rows = [headers.map(csvCell).join(",")];
-      for (const c of cards) {
-        rows.push([
-          c.first_name, c.last_name, c.company, c.department, c.title,
-          c.mobile, c.work_phone, c.fax, c.email,
-          c.website, c.address, c.postal_code, c.notes
-        ].map(csvCell).join(","));
-      }
-      const raw = rows.join("\r\n");
-      if (asBig5) {
-        return new Blob([encodeStringToBig5Bytes(raw)], { type: "text/csv" });
-      }
-      return new Blob(["\uFEFF" + raw], { type: "text/csv;charset=utf-8" });
-    }
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.close));
+    });
+    document.querySelectorAll(".modal-backdrop").forEach(bd => {
+      bd.addEventListener("click", e => {
+        if (e.target === bd) bd.classList.remove("open");
+      });
+    });
 
-    function sanitizeFilename(name) {
-      return String(name || "contact").replace(/[\\/:*?"<>|]+/g, "_").trim() || "contact";
-    }
+    openApiBtn.addEventListener("click", () => {
+      renderProviderUI();
+      openModal("apiModal");
+    });
+    openRulesBtn.addEventListener("click", () => {
+      syncRulesModalUI();
+      openModal("rulesModal");
+    });
+    quickRuleBtn.addEventListener("click", () => {
+      syncRulesModalUI();
+      openModal("rulesModal");
+    });
 
-    // ---------- 7. 可編輯確認卡片渲染 ----------
-    function syncBatchDownloads(rules) {
-      batchDownloadArea.innerHTML = "";
-      if (!currentCards.length) return;
+    // Modal Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const parent = btn.closest(".modal-body");
+        parent.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+        parent.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === btn.dataset.tab));
+      });
+    });
 
-      const allVcfs = currentCards.map(card => {
-        const b64 = rules.embedPhoto ? (card._avatarBase64 || null) : null;
-        return buildVcard(card, b64, rules.vcfFormat);
+    // ---------- 9. Provider & API Key UI ----------
+    function renderProviderUI() {
+      document.querySelectorAll(".provider-btn").forEach(b => {
+        const active = b.dataset.provider === currentProvider;
+        b.classList.toggle("btn-brand", active);
+        b.classList.toggle("btn-outline", !active);
       });
 
-      const bar = document.createElement("div");
-      bar.className = "batch-bar";
+      const models = PROVIDER_MODELS[currentProvider];
+      modelSelect.innerHTML = "";
+      for (const m of models) {
+        const opt = document.createElement("option");
+        opt.value = m.value;
+        opt.textContent = m.label;
+        modelSelect.appendChild(opt);
+      }
 
-      const vcfBtn = document.createElement("a");
-      vcfBtn.className = "btn btn-outline";
-      vcfBtn.href = URL.createObjectURL(makeVcardBlob(allVcfs.join(""), rules.vcfFormat));
-      vcfBtn.download = "all_contacts.vcf";
-      vcfBtn.textContent =
-        rules.vcfFormat === "outlook_v21"
-          ? `📦 下載全部 VCF（${currentCards.length} 筆·Big5）`
-          : `📦 下載全部 VCF（${currentCards.length} 筆·Android/Google）`;
-      bar.appendChild(vcfBtn);
+      const savedModelKey = currentProvider === "gemini" ? KEYS.geminiModel : KEYS.openaiModel;
+      const savedModel = localStorage.getItem(savedModelKey);
+      if (savedModel && models.some(m => m.value === savedModel)) {
+        modelSelect.value = savedModel;
+      }
 
-      const csvBtn = document.createElement("a");
-      csvBtn.className = "btn btn-outline";
-      csvBtn.href = URL.createObjectURL(buildOutlookCsv(currentCards, rules.vcfFormat === "outlook_v21"));
-      csvBtn.download = "outlook_contacts.csv";
-      csvBtn.textContent =
-        rules.vcfFormat === "outlook_v21"
-          ? `📊 匯出 Outlook CSV（Big5 / ANSI）`
-          : `📊 匯出 Outlook / Excel CSV`;
-      bar.appendChild(csvBtn);
+      const keyStorage = currentProvider === "gemini" ? KEYS.geminiKey : KEYS.openaiKey;
+      const savedKey = localStorage.getItem(keyStorage) || "";
+      apiKeyInput.value = savedKey;
+      apiKeyInput.placeholder = currentProvider === "gemini"
+        ? "貼上 Google AI Studio API Key (AIza...)"
+        : "貼上 OpenAI API Key (sk-...)";
 
-      batchDownloadArea.appendChild(bar);
+      navKeyDot.classList.toggle("ready", Boolean(savedKey));
+      navModelBadge.textContent = modelSelect.value;
+
+      providerHint.textContent = currentProvider === "gemini"
+        ? "推薦 gemini-3.5-flash-lite（免費層約 15 RPM / 500 RPD）；正式處理客戶個資建議綁定 Paid Tier。"
+        : "OpenAI API 需儲值額度；裁切框偏移時可於 VCF 規則關閉自動裁背景。";
     }
 
-    function refreshSingleCardOutputs(idx, dlBtn, headingEl, rules) {
-      const card = currentCards[idx];
-      const displayName = formatCardDisplayName(card, `contact_${idx + 1}`);
-      headingEl.textContent = displayName;
-      const b64 = rules.embedPhoto ? (card._avatarBase64 || null) : null;
-      const vcfContent = buildVcard(card, b64, rules.vcfFormat);
-      dlBtn.href = URL.createObjectURL(makeVcardBlob(vcfContent, rules.vcfFormat));
-      dlBtn.download = `${sanitizeFilename(displayName)}.vcf`;
-      dlBtn.textContent =
-        rules.vcfFormat === "outlook_v21"
-          ? "🪟 下載單張 VCF (Windows Big5 防亂碼)"
-          : "📲 下載單張 VCF (iPhone / 手機)";
+    document.querySelectorAll(".provider-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentProvider = btn.dataset.provider;
+        localStorage.setItem(KEYS.provider, currentProvider);
+        renderProviderUI();
+      });
+    });
+
+    saveKeyBtn.addEventListener("click", () => {
+      const val = apiKeyInput.value.trim();
+      if (!val) {
+        setStatus("⚠️ 請先貼上 API Key 再儲存", "error");
+        return;
+      }
+      const keyStorage = currentProvider === "gemini" ? KEYS.geminiKey : KEYS.openaiKey;
+      localStorage.setItem(keyStorage, val);
+      renderProviderUI();
+      setStatus("✅ API Key 已儲存於本機瀏覽器", "success");
+    });
+
+    clearKeyBtn.addEventListener("click", () => {
+      const keyStorage = currentProvider === "gemini" ? KEYS.geminiKey : KEYS.openaiKey;
+      localStorage.removeItem(keyStorage);
+      apiKeyInput.value = "";
+      renderProviderUI();
+      setStatus("已清除 API Key");
+    });
+
+    modelSelect.addEventListener("change", () => {
+      const savedModelKey = currentProvider === "gemini" ? KEYS.geminiModel : KEYS.openaiModel;
+      localStorage.setItem(savedModelKey, modelSelect.value);
+      navModelBadge.textContent = modelSelect.value;
+    });
+
+    // ---------- 10. 視覺化規則組合器 UI ----------
+    function updateRuleBadges() {
+      const presetNames = {
+        standard: "標準通訊錄",
+        sales_prefix: "業務搜尋版",
+        full_last: "全名放姓氏",
+        custom: "自訂規則"
+      };
+      const nameLabel = presetNames[currentRules.preset] || "自訂規則";
+      const photoLabel = currentRules.embedPhoto ? "含名片縮圖" : "純文字無縮圖";
+      const encLabel = currentRules.vcfFormat === "outlook_v21" ? "Win Big5" : "Mac/手機 UTF-8";
+      navRuleBadge.textContent = nameLabel;
+      inlineRuleDesc.textContent = `${nameLabel} · ${photoLabel} · ${encLabel}`;
+    }
+
+    function renderBlockBuilders() {
+      const sections = [
+        { key: "lastNameBlocks", sepKey: "lastNameSep", title: "姓氏欄 (N 姓氏)" },
+        { key: "firstNameBlocks", sepKey: "firstNameSep", title: "名字欄 (N 名字)" },
+        { key: "fnBlocks", sepKey: "fnSep", title: "顯示名稱 (FN)", isFn: true }
+      ];
+
+      blockBuildersContainer.innerHTML = "";
+      for (const sec of sections) {
+        const box = document.createElement("div");
+        box.className = "builder-group";
+
+        const head = document.createElement("div");
+        head.className = "builder-head";
+
+        const titleEl = document.createElement("span");
+        titleEl.className = "builder-title";
+        titleEl.textContent = sec.title;
+        head.appendChild(titleEl);
+
+        const rightControls = document.createElement("div");
+        rightControls.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
+
+        if (sec.isFn) {
+          const fnModeSel = document.createElement("select");
+          fnModeSel.style.width = "auto";
+          fnModeSel.innerHTML = `
+            <option value="auto">自動依姓氏＋名字組合</option>
+            <option value="custom">自訂顯示名稱積木</option>
+          `;
+          fnModeSel.value = currentRules.fnMode || "auto";
+          fnModeSel.addEventListener("change", () => {
+            currentRules.fnMode = fnModeSel.value;
+            currentRules.preset = "custom";
+            onRulesChanged();
+          });
+          rightControls.appendChild(fnModeSel);
+        }
+
+        const sepSel = document.createElement("select");
+        sepSel.style.width = "auto";
+        sepSel.innerHTML = `
+          <option value="">分隔符：無</option>
+          <option value="-">分隔符：-</option>
+          <option value="_">分隔符：_</option>
+          <option value=" ">分隔符：空白</option>
+        `;
+        sepSel.value = currentRules[sec.sepKey] ?? "";
+        sepSel.addEventListener("change", () => {
+          currentRules[sec.sepKey] = sepSel.value;
+          currentRules.preset = "custom";
+          onRulesChanged();
+        });
+        rightControls.appendChild(sepSel);
+        head.appendChild(rightControls);
+        box.appendChild(head);
+
+        if (!sec.isFn || currentRules.fnMode === "custom") {
+          const tray = document.createElement("div");
+          tray.className = "block-tray";
+          const blocks = currentRules[sec.key] || [];
+          if (!blocks.length) {
+            const empty = document.createElement("span");
+            empty.className = "block-empty";
+            empty.textContent = "（此欄留空 — 點下方積木可加入）";
+            tray.appendChild(empty);
+          } else {
+            blocks.forEach((tok, idx) => {
+              const meta = BLOCK_TOKENS.find(b => b.id === tok) || { label: tok };
+              const pill = document.createElement("span");
+              pill.className = "token-pill";
+              pill.textContent = meta.label;
+
+              if (idx > 0) {
+                const leftBtn = document.createElement("button");
+                leftBtn.type = "button";
+                leftBtn.textContent = "◀";
+                leftBtn.title = "左移";
+                leftBtn.addEventListener("click", () => {
+                  [blocks[idx - 1], blocks[idx]] = [blocks[idx], blocks[idx - 1]];
+                  currentRules.preset = "custom";
+                  onRulesChanged();
+                });
+                pill.appendChild(leftBtn);
+              }
+              if (idx < blocks.length - 1) {
+                const rightBtn = document.createElement("button");
+                rightBtn.type = "button";
+                rightBtn.textContent = "▶";
+                rightBtn.title = "右移";
+                rightBtn.addEventListener("click", () => {
+                  [blocks[idx + 1], blocks[idx]] = [blocks[idx], blocks[idx + 1]];
+                  currentRules.preset = "custom";
+                  onRulesChanged();
+                });
+                pill.appendChild(rightBtn);
+              }
+              const delBtn = document.createElement("button");
+              delBtn.type = "button";
+              delBtn.textContent = "✕";
+              delBtn.title = "移除";
+              delBtn.addEventListener("click", () => {
+                blocks.splice(idx, 1);
+                currentRules.preset = "custom";
+                onRulesChanged();
+              });
+              pill.appendChild(delBtn);
+              tray.appendChild(pill);
+            });
+          }
+          box.appendChild(tray);
+
+          const palette = document.createElement("div");
+          palette.className = "token-palette";
+          const hint = document.createElement("span");
+          hint.style.cssText = "font-size:12px;color:var(--sub);";
+          hint.textContent = "加入積木：";
+          palette.appendChild(hint);
+
+          BLOCK_TOKENS.forEach(t => {
+            const pBtn = document.createElement("button");
+            pBtn.type = "button";
+            pBtn.className = "palette-btn";
+            pBtn.textContent = `＋ ${t.label}`;
+            pBtn.addEventListener("click", () => {
+              currentRules[sec.key] = [...(currentRules[sec.key] || []), t.id];
+              currentRules.preset = "custom";
+              onRulesChanged();
+            });
+            palette.appendChild(pBtn);
+          });
+          box.appendChild(palette);
+        }
+
+        blockBuildersContainer.appendChild(box);
+      }
+    }
+
+    function renderRulePreview() {
+      const sample = currentCards.length ? currentCards[0] : SAMPLE_RAW_CARD;
+      const vcf = buildVcardText(sample, currentRules, currentRules.vcfFormat);
+      const previewLines = vcf.split("\r\n").filter(l => !l.startsWith(" ") && !l.startsWith("PHOTO")).slice(0, 11);
+      if (currentRules.embedPhoto) previewLines.push("PHOTO: (已啟用 900×900 白底名片縮圖)");
+      previewLines.push(`# 輸出編碼：${currentRules.vcfFormat === "outlook_v21" ? "vCard 2.1 (Windows Big5)" : "vCard 3.0 (UTF-8)"}`);
+      rulePreviewBox.textContent = previewLines.join("\n");
+    }
+
+    function syncRulesModalUI() {
+      presetSelect.value = currentRules.preset || "custom";
+      deptTitleModeSelect.value = currentRules.deptTitleMode || "separate";
+      deptTitleSepSelect.value = currentRules.deptTitleSep || "-";
+      vcfFormatSelect.value = currentRules.vcfFormat || "outlook_v21";
+      phoneStyleSelect.value = currentRules.phoneStyle || "digits_only";
+      extStyleSelect.value = currentRules.extStyle ?? ",,";
+      englishNameModeSelect.value = currentRules.englishNameMode || "card_action";
+      optEmbedPhoto.checked = Boolean(currentRules.embedPhoto);
+      optAutoCrop.checked = Boolean(currentRules.autoCrop);
+      optZip33.checked = Boolean(currentRules.zip33);
+      customPromptInput.value = currentRules.customPrompt || "";
+      renderBlockBuilders();
+      renderRulePreview();
+    }
+
+    async function onRulesChanged() {
+      saveRules();
+      syncRulesModalUI();
+      if (currentCards.length) {
+        if (currentRules.embedPhoto) {
+          for (const card of currentCards) {
+            await ensureCardAvatar(card);
+          }
+        }
+        renderCardsList();
+      }
+    }
+
+    presetSelect.addEventListener("change", () => {
+      const p = RULE_PRESETS[presetSelect.value];
+      if (p) {
+        currentRules = { ...currentRules, ...structuredCloneObj(p) };
+      } else {
+        currentRules.preset = "custom";
+      }
+      onRulesChanged();
+    });
+
+    [deptTitleModeSelect, deptTitleSepSelect, vcfFormatSelect, phoneStyleSelect, extStyleSelect, englishNameModeSelect].forEach(el => {
+      el.addEventListener("change", () => {
+        currentRules.deptTitleMode = deptTitleModeSelect.value;
+        currentRules.deptTitleSep = deptTitleSepSelect.value;
+        currentRules.vcfFormat = vcfFormatSelect.value;
+        currentRules.phoneStyle = phoneStyleSelect.value;
+        currentRules.extStyle = extStyleSelect.value;
+        currentRules.englishNameMode = englishNameModeSelect.value;
+        onRulesChanged();
+      });
+    });
+
+    [optEmbedPhoto, optAutoCrop, optZip33].forEach(el => {
+      el.addEventListener("change", () => {
+        const cropChanged = currentRules.autoCrop !== optAutoCrop.checked;
+        currentRules.embedPhoto = optEmbedPhoto.checked;
+        currentRules.autoCrop = optAutoCrop.checked;
+        currentRules.zip33 = optZip33.checked;
+        if (cropChanged) currentCards.forEach(c => { c._avatarDirty = true; });
+        onRulesChanged();
+      });
+    });
+
+    customPromptInput.addEventListener("input", () => {
+      currentRules.customPrompt = customPromptInput.value.trim();
+      saveRules();
+    });
+
+    resetRulesBtn.addEventListener("click", () => {
+      currentRules = structuredCloneObj(DEFAULT_RULES);
+      onRulesChanged();
+    });
+
+    // ---------- 11. 檔案佇列與拖放 ----------
+    function renderQueue() {
+      if (!selectedFiles.length) {
+        queueWrap.classList.remove("active");
+        queueList.innerHTML = "";
+        return;
+      }
+      queueWrap.classList.add("active");
+      const totalMB = (selectedFiles.reduce((s, f) => s + f.size, 0) / (1024 * 1024)).toFixed(2);
+      queueSummary.textContent = `已選取 ${selectedFiles.length} 個檔案（合計 ${totalMB} MB）`;
+      queueList.innerHTML = "";
+      selectedFiles.forEach((f, idx) => {
+        const row = document.createElement("div");
+        row.className = "queue-item";
+        const isPdf = f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
+        row.innerHTML = `
+          <div class="queue-name">
+            <span>${isPdf ? "📄" : "🖼️"}</span>
+            <span title="${f.name}">${f.name}</span>
+          </div>
+          <span class="queue-meta">${(f.size / 1024).toFixed(0)} KB</span>
+        `;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "icon-x";
+        rm.textContent = "×";
+        rm.title = "移除此檔案";
+        rm.addEventListener("click", () => {
+          selectedFiles.splice(idx, 1);
+          renderQueue();
+        });
+        row.appendChild(rm);
+        queueList.appendChild(row);
+      });
+    }
+
+    function addFiles(fileList) {
+      const incoming = Array.from(fileList || []).filter(f =>
+        f.type.startsWith("image/") || f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")
+      );
+      if (!incoming.length) return;
+      selectedFiles = [...selectedFiles, ...incoming];
+      renderQueue();
+      setStatus(`已加入 ${incoming.length} 個檔案，點擊「開始 AI 辨識」即可處理`);
+    }
+
+    fileInput.addEventListener("change", () => {
+      addFiles(fileInput.files);
+      fileInput.value = "";
+    });
+    cameraInput.addEventListener("change", () => {
+      addFiles(cameraInput.files);
+      cameraInput.value = "";
+    });
+    clearQueueBtn.addEventListener("click", () => {
+      selectedFiles = [];
+      renderQueue();
+      setStatus("已清空檔案佇列");
+    });
+
+    ["dragenter", "dragover"].forEach(ev => {
+      dropzone.addEventListener(ev, e => {
+        e.preventDefault();
+        dropzone.classList.add("drag-over");
+      });
+    });
+    ["dragleave", "drop"].forEach(ev => {
+      dropzone.addEventListener(ev, e => {
+        e.preventDefault();
+        dropzone.classList.remove("drag-over");
+      });
+    });
+    dropzone.addEventListener("drop", e => {
+      if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+    });
+
+    // ---------- 12. 確認卡片、分派勾選與常用收件人 ----------
+    function getSelectedCards() {
+      return currentCards.filter(c => c._selected);
+    }
+
+    function updateSelectionCounts() {
+      const total = currentCards.length;
+      const sel = getSelectedCards().length;
+      toolbarCard.classList.toggle("active", total > 0);
+      selectedCountBadge.textContent = `已選 ${sel} / ${total} 筆`;
+      dispatchCount.textContent = String(sel);
+      if (!emlSubjectInput.dataset.edited) {
+        emlSubjectInput.value = `名片辨識分派（${sel} 筆獨立 VCF）`;
+      }
+    }
+
+    function syncJsonTextarea() {
       jsonInput.value = JSON.stringify(
-        currentCards.map(({ _avatarBase64, _avatarUrl, _rawMobile, _rawWorkPhone, _rawFax, ...rest }) => rest),
+        currentCards.map(({ _selected, _avatarBase64, _avatarUrl, _avatarDirty, ...rest }) => rest),
         null,
         2
       );
-      syncBatchDownloads(rules);
     }
 
-    async function renderEditableCards(cards) {
-      const rules = getCurrentRules();
-      currentCards = cards;
+    function renderColleagueChips() {
+      colleagueChips.innerHTML = "";
+      if (!colleagues.length) {
+        const empty = document.createElement("span");
+        empty.style.cssText = "font-size:12px;color:var(--sub);";
+        empty.textContent = "尚未新增常用收件人 — 可於下方新增或貼上 Email 後記住";
+        colleagueChips.appendChild(empty);
+        return;
+      }
+      const currentTo = new Set(parseEmailList(emlToInput.value).map(e => e.toLowerCase()));
+      colleagues.forEach((col, idx) => {
+        const chip = document.createElement("span");
+        chip.className = "colleague-chip" + (currentTo.has(col.email.toLowerCase()) ? " selected" : "");
+        chip.title = col.email;
+
+        const text = document.createElement("span");
+        text.textContent = col.name ? `${col.name} (${col.email})` : col.email;
+        chip.appendChild(text);
+
+        const del = document.createElement("span");
+        del.className = "chip-del";
+        del.textContent = "×";
+        del.title = "從常寄名單移除";
+        del.addEventListener("click", e => {
+          e.stopPropagation();
+          colleagues.splice(idx, 1);
+          saveColleagues();
+          renderColleagueChips();
+        });
+        chip.appendChild(del);
+
+        chip.addEventListener("click", () => {
+          const list = parseEmailList(emlToInput.value);
+          const lower = col.email.toLowerCase();
+          const exists = list.some(x => x.toLowerCase() === lower);
+          const next = exists ? list.filter(x => x.toLowerCase() !== lower) : [...list, col.email];
+          emlToInput.value = next.join("; ");
+          renderColleagueChips();
+        });
+
+        colleagueChips.appendChild(chip);
+      });
+    }
+
+    addColleagueBtn.addEventListener("click", () => {
+      const name = newColleagueName.value.trim();
+      const email = newColleagueEmail.value.trim();
+      if (!email || !email.includes("@")) {
+        setStatus("⚠️ 請輸入有效的 Email", "error");
+        return;
+      }
+      if (!colleagues.some(c => c.email.toLowerCase() === email.toLowerCase())) {
+        colleagues.push({ name: name || email.split("@")[0], email });
+        saveColleagues();
+      }
+      newColleagueName.value = "";
+      newColleagueEmail.value = "";
+      renderColleagueChips();
+    });
+
+    savePastedColleaguesBtn.addEventListener("click", () => {
+      const list = [...parseEmailList(emlToInput.value), ...parseEmailList(emlCcInput.value)];
+      if (!list.length) {
+        setStatus("⚠️ 收件人欄內沒有有效 Email", "error");
+        return;
+      }
+      let added = 0;
+      for (const email of list) {
+        if (!colleagues.some(c => c.email.toLowerCase() === email.toLowerCase())) {
+          colleagues.push({ name: email.split("@")[0], email });
+          added++;
+        }
+      }
+      saveColleagues();
+      renderColleagueChips();
+      setStatus(added ? `✅ 已新增 ${added} 位常用收件人` : "輸入框內的 Email 皆已在名單中", "success");
+    });
+
+    emlToInput.addEventListener("input", renderColleagueChips);
+    emlSubjectInput.addEventListener("input", () => { emlSubjectInput.dataset.edited = "1"; });
+
+    function renderCardsList() {
       resultsDiv.innerHTML = "";
-      batchDownloadArea.innerHTML = "";
+      updateSelectionCounts();
+      syncJsonTextarea();
 
-      const pageItems = await buildPageItems(selectedFiles);
+      if (!currentCards.length) return;
 
-      for (let i = 0; i < currentCards.length; i++) {
-        const card = currentCards[i];
-        const pageKey = String(card.photo || (i + 1)).trim();
-        let rawCanvas = /^\d+$/.test(pageKey) ? lastCachedCanvases.get(parseInt(pageKey, 10)) : null;
-        if (!rawCanvas && pageItems.length) {
-          const idxNum = /^\d+$/.test(pageKey) ? parseInt(pageKey, 10) - 1 : 0;
-          const item = pageItems[idxNum] || pageItems[0];
-          if (item) rawCanvas = await renderPageItem(item);
-        }
-
-        const buildAvatarForCard = () => {
-          if (!rawCanvas) return null;
-          const oriented = cropAndOrientCanvas(rawCanvas, card.box_2d, card.rotate_deg, rules.autoCrop);
-          return makeInscribedAvatar(oriented, 900);
-        };
-
-        const avatar = buildAvatarForCard();
-        if (avatar) {
-          card._avatarBase64 = avatar.base64;
-          card._avatarUrl = avatar.dataUrl;
-        }
-
+      currentCards.forEach((card, idx) => {
+        const composed = composeVcardFields(card, currentRules);
         const cardEl = document.createElement("div");
-        cardEl.className = "contact-editor-card";
+        cardEl.className = "card contact-card" + (card._selected ? "" : " unchecked");
 
-        const topDiv = document.createElement("div");
-        topDiv.className = "card-top";
+        // Header
+        const head = document.createElement("div");
+        head.className = "contact-head";
+
+        const left = document.createElement("div");
+        left.className = "contact-head-left";
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.className = "card-check";
+        cb.checked = Boolean(card._selected);
+        cb.addEventListener("change", () => {
+          card._selected = cb.checked;
+          cardEl.classList.toggle("unchecked", !card._selected);
+          updateSelectionCounts();
+        });
+        left.appendChild(cb);
 
         let imgEl = null;
-        if (avatar) {
+        if (currentRules.embedPhoto && card._avatarUrl) {
           imgEl = document.createElement("img");
-          imgEl.className = "avatar-preview";
-          imgEl.src = avatar.dataUrl;
-          imgEl.alt = "名片預覽";
-          topDiv.appendChild(imgEl);
+          imgEl.className = "avatar-thumb";
+          imgEl.src = card._avatarUrl;
+          imgEl.alt = "名片縮圖";
+          left.appendChild(imgEl);
         }
 
-        const topInfo = document.createElement("div");
-        topInfo.className = "card-top-info";
+        const titleWrap = document.createElement("div");
+        const titleEl = document.createElement("div");
+        titleEl.className = "contact-title";
+        titleEl.textContent = composed.fn || `聯絡人 ${idx + 1}`;
+        const badgeEl = document.createElement("div");
+        badgeEl.className = "vcf-preview-badge";
 
-        const headingEl = document.createElement("div");
-        headingEl.className = "card-heading";
-        headingEl.textContent = formatCardDisplayName(card, `聯絡人 ${i + 1}`);
-        topInfo.appendChild(headingEl);
+        const refreshCardHeader = () => {
+          const cNow = composeVcardFields(card, currentRules);
+          titleEl.textContent = cNow.fn || `聯絡人 ${idx + 1}`;
+          badgeEl.textContent = `VCF 輸出 → 姓:${cNow.last_name || "（空）"} | 名:${cNow.first_name || "（空）"} | 單位:${cNow.company || "（空）"}${cNow.department ? ` / ${cNow.department}` : ""}${cNow.title ? ` (${cNow.title})` : ""}`;
+        };
+        refreshCardHeader();
 
-        const subEl = document.createElement("div");
-        subEl.className = "card-sub";
-        subEl.textContent = "下方所有欄位皆可直接修改，改完即時更新下載檔";
-        topInfo.appendChild(subEl);
+        titleWrap.appendChild(titleEl);
+        titleWrap.appendChild(badgeEl);
+        left.appendChild(titleWrap);
+        head.appendChild(left);
 
-        const inlineBtns = document.createElement("div");
-        inlineBtns.className = "card-actions-inline";
+        // Header Right Actions
+        const actions = document.createElement("div");
+        actions.className = "contact-head-actions";
 
-        const dlBtn = document.createElement("a");
-        dlBtn.className = "btn btn-sm btn-success";
-        dlBtn.textContent = "📲 下載單張 VCF (iPhone/Outlook)";
-
-        if (rawCanvas) {
+        if (currentRules.embedPhoto && lastCachedCanvases.has(parseInt(card.photo, 10))) {
           const rotBtn = document.createElement("button");
           rotBtn.type = "button";
           rotBtn.className = "btn btn-sm btn-ghost";
           rotBtn.textContent = "↻ 旋轉 90°";
-          rotBtn.addEventListener("click", () => {
+          rotBtn.addEventListener("click", async () => {
             card.rotate_deg = ((Number(card.rotate_deg) || 0) + 90) % 360;
-            const updated = buildAvatarForCard();
-            if (updated && imgEl) {
-              imgEl.src = updated.dataUrl;
-              card._avatarBase64 = updated.base64;
-              card._avatarUrl = updated.dataUrl;
-            }
-            refreshSingleCardOutputs(i, dlBtn, headingEl, getCurrentRules());
+            card._avatarDirty = true;
+            const av = await ensureCardAvatar(card);
+            if (av && imgEl) imgEl.src = av.dataUrl;
+            syncJsonTextarea();
           });
-          inlineBtns.appendChild(rotBtn);
+          actions.appendChild(rotBtn);
         }
 
-        const fullDisplay = formatCardDisplayName(card, "");
-        if (card.english_name && !fullDisplay.includes(card.english_name)) {
+        if (
+          currentRules.englishNameMode === "card_action" &&
+          card.english_name &&
+          !composed.fn.includes(card.english_name)
+        ) {
           const enBtn = document.createElement("button");
           enBtn.type = "button";
-          enBtn.className = "btn btn-sm btn-warn";
-          enBtn.textContent = `➕ 併入英文名 (${card.english_name})`;
+          enBtn.className = "btn btn-sm btn-outline";
+          enBtn.textContent = `➕ 併入 ${card.english_name}`;
           enBtn.addEventListener("click", () => {
-            const activeRules = getCurrentRules();
-            if (activeRules.nameStyle === "full_in_last_name" || (!card.first_name && card.last_name)) {
-              card.last_name = `${card.last_name} ${card.english_name}`.trim();
-              const lastInput = cardEl.querySelector('[data-field="last_name"]');
-              if (lastInput) lastInput.value = card.last_name;
-            } else {
-              card.first_name = `${card.first_name} ${card.english_name}`.trim();
-              const firstInput = cardEl.querySelector('[data-field="first_name"]');
-              if (firstInput) firstInput.value = card.first_name;
-            }
+            card.first_name = `${card.first_name} ${card.english_name}`.trim();
+            const fInput = cardEl.querySelector('[data-field="first_name"]');
+            if (fInput) fInput.value = card.first_name;
             enBtn.remove();
-            refreshSingleCardOutputs(i, dlBtn, headingEl, activeRules);
+            refreshCardHeader();
+            syncJsonTextarea();
           });
-          inlineBtns.appendChild(enBtn);
+          actions.appendChild(enBtn);
         }
 
-        topInfo.appendChild(inlineBtns);
-        topDiv.appendChild(topInfo);
-        cardEl.appendChild(topDiv);
+        const singleDlBtn = document.createElement("button");
+        singleDlBtn.type = "button";
+        singleDlBtn.className = "btn btn-sm btn-success";
+        singleDlBtn.textContent = "📲 下載單張 VCF";
+        singleDlBtn.addEventListener("click", () => {
+          const cNow = composeVcardFields(card, currentRules);
+          const text = buildVcardText(card, currentRules);
+          const bytes = encodeVcardBytes(text, currentRules.vcfFormat);
+          const mime = currentRules.vcfFormat === "outlook_v21" ? "text/vcard" : "text/vcard;charset=utf-8";
+          triggerBlobDownload(new Blob([bytes], { type: mime }), `${sanitizeFilename(cNow.fn)}.vcf`);
+        });
+        actions.appendChild(singleDlBtn);
 
-        // 表單欄位網格
+        const delCardBtn = document.createElement("button");
+        delCardBtn.type = "button";
+        delCardBtn.className = "btn btn-sm btn-danger-ghost";
+        delCardBtn.textContent = "刪除";
+        delCardBtn.addEventListener("click", () => {
+          currentCards.splice(idx, 1);
+          renderCardsList();
+        });
+        actions.appendChild(delCardBtn);
+
+        head.appendChild(actions);
+        cardEl.appendChild(head);
+
+        // Editable Atomic Fields Grid
         const grid = document.createElement("div");
-        grid.className = "grid-2";
-        const fields = [
-          ["first_name", "名字 / 顯示名稱"],
-          ["last_name", "姓氏（選填）"],
-          ["company", "公司名稱"],
+        grid.className = "grid-3";
+        const fieldDefs = [
+          ["last_name", "姓氏"],
+          ["first_name", "名字"],
+          ["english_name", "英文名"],
+          ["company_short", "公司簡稱"],
+          ["company", "公司全銜"],
           ["department", "部門"],
           ["title", "職稱"],
           ["mobile", "手機"],
-          ["work_phone", "公司市話 / 分機"],
+          ["work_phone", "公司市話"],
+          ["work_ext", "分機"],
           ["fax", "傳真"],
           ["email", "Email"],
           ["website", "網址"],
           ["postal_code", "郵遞區號"],
-          ["address", "街道地址（不含郵遞區號）"],
+          ["address", "街道地址"],
           ["notes", "備註"]
         ];
 
-        for (const [key, label] of fields) {
-          const grp = document.createElement("div");
-          grp.className = "field-group";
+        for (const [key, label] of fieldDefs) {
+          const fWrap = document.createElement("div");
+          fWrap.className = "field";
+          if (key === "address" || key === "notes") fWrap.style.gridColumn = "span 1";
           const lbl = document.createElement("label");
           lbl.textContent = label;
-          grp.appendChild(lbl);
+          fWrap.appendChild(lbl);
 
           if (key === "postal_code") {
-            const zRow = document.createElement("div");
-            zRow.className = "row";
+            const row = document.createElement("div");
+            row.style.cssText = "display:flex;gap:6px;";
             const inp = document.createElement("input");
             inp.type = "text";
             inp.value = card[key] || "";
             inp.dataset.field = key;
             inp.addEventListener("input", () => {
               card[key] = inp.value;
-              if (key === "mobile") card._rawMobile = inp.value;
-              if (key === "work_phone") card._rawWorkPhone = inp.value;
-              if (key === "fax") card._rawFax = inp.value;
-              refreshSingleCardOutputs(i, dlBtn, headingEl, getCurrentRules());
+              syncJsonTextarea();
             });
-            const zipBtn = document.createElement("button");
-            zipBtn.type = "button";
-            zipBtn.className = "btn btn-sm btn-secondary";
-            zipBtn.textContent = "🔍 查 3+3";
-            zipBtn.addEventListener("click", async () => {
-              zipBtn.disabled = true;
+            const zBtn = document.createElement("button");
+            zBtn.type = "button";
+            zBtn.className = "btn btn-sm btn-ghost";
+            zBtn.textContent = "查3+3";
+            zBtn.addEventListener("click", async () => {
+              zBtn.disabled = true;
               const { postal, addr } = splitZipAndAddress("", card.address);
               const z = await resolveZip33(postal, addr);
               if (z) {
                 card.postal_code = z;
                 inp.value = z;
-                refreshSingleCardOutputs(i, dlBtn, headingEl, getCurrentRules());
+                syncJsonTextarea();
               }
-              zipBtn.disabled = false;
+              zBtn.disabled = false;
             });
-            zRow.appendChild(inp);
-            zRow.appendChild(zipBtn);
-            grp.appendChild(zRow);
+            row.appendChild(inp);
+            row.appendChild(zBtn);
+            fWrap.appendChild(row);
           } else {
             const inp = document.createElement("input");
             inp.type = key === "email" ? "email" : "text";
@@ -1646,130 +2974,255 @@
             inp.dataset.field = key;
             inp.addEventListener("input", () => {
               card[key] = inp.value;
-              if (key === "mobile") card._rawMobile = inp.value;
-              if (key === "work_phone") card._rawWorkPhone = inp.value;
-              if (key === "fax") card._rawFax = inp.value;
-              refreshSingleCardOutputs(i, dlBtn, headingEl, getCurrentRules());
+              refreshCardHeader();
+              syncJsonTextarea();
             });
-            grp.appendChild(inp);
+            fWrap.appendChild(inp);
           }
-          grid.appendChild(grp);
+          grid.appendChild(fWrap);
         }
 
         cardEl.appendChild(grid);
-        const dlWrap = document.createElement("div");
-        dlWrap.style.marginTop = "12px";
-        dlBtn.className = "btn btn-success";
-        dlWrap.appendChild(dlBtn);
-        cardEl.appendChild(dlWrap);
-
-        refreshSingleCardOutputs(i, dlBtn, headingEl, rules);
         resultsDiv.appendChild(cardEl);
-      }
+      });
     }
 
-    // ---------- 8. 主流程事件 ----------
+    // ---------- 13. 工具列匯出動作 ----------
+    selectAllBtn.addEventListener("click", () => {
+      currentCards.forEach(c => { c._selected = true; });
+      renderCardsList();
+    });
+    deselectAllBtn.addEventListener("click", () => {
+      currentCards.forEach(c => { c._selected = false; });
+      renderCardsList();
+    });
+    invertSelBtn.addEventListener("click", () => {
+      currentCards.forEach(c => { c._selected = !c._selected; });
+      renderCardsList();
+    });
+
+    toggleDispatchBtn.addEventListener("click", () => {
+      dispatchPanel.classList.toggle("active");
+      if (dispatchPanel.classList.contains("active")) {
+        emlEncodingSelect.value = currentRules.vcfFormat || "outlook_v21";
+        renderColleagueChips();
+        emlToInput.focus();
+      }
+    });
+
+    downloadZipBtn.addEventListener("click", () => {
+      const sel = getSelectedCards();
+      if (!sel.length) { setStatus("⚠️ 請至少勾選一張名片", "error"); return; }
+      const filenames = makeUniqueVcfFilenames(sel, currentRules);
+      const entries = sel.map((card, i) => ({
+        name: filenames[i],
+        bytes: encodeVcardBytes(buildVcardText(card, currentRules), currentRules.vcfFormat)
+      }));
+      const zipBytes = buildZipBytes(entries);
+      const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      triggerBlobDownload(new Blob([zipBytes], { type: "application/zip" }), `名片VCF_${sel.length}筆_${day}.zip`);
+      setStatus(`✅ 已下載獨立多檔 ZIP（內含 ${sel.length} 個獨立 .vcf 檔）`, "success");
+    });
+
+    downloadMergedBtn.addEventListener("click", () => {
+      const sel = getSelectedCards();
+      if (!sel.length) { setStatus("⚠️ 請至少勾選一張名片", "error"); return; }
+      const merged = sel.map(c => buildVcardText(c, currentRules)).join("");
+      const bytes = encodeVcardBytes(merged, currentRules.vcfFormat);
+      const mime = currentRules.vcfFormat === "outlook_v21" ? "text/vcard" : "text/vcard;charset=utf-8";
+      triggerBlobDownload(new Blob([bytes], { type: mime }), `all_contacts_${sel.length}.vcf`);
+      setStatus(`✅ 已下載合併單一 VCF（${sel.length} 筆，適用手機／Google 聯絡人）`, "success");
+    });
+
+    downloadCsvBtn.addEventListener("click", () => {
+      const sel = getSelectedCards();
+      if (!sel.length) { setStatus("⚠️ 請至少勾選一張名片", "error"); return; }
+      const bytes = buildCsvBytes(sel, currentRules);
+      const mime = currentRules.vcfFormat === "outlook_v21" ? "text/csv" : "text/csv;charset=utf-8";
+      triggerBlobDownload(new Blob([bytes], { type: mime }), `outlook_contacts_${sel.length}.csv`);
+      setStatus(`✅ 已匯出 Outlook CSV（${sel.length} 筆）`, "success");
+    });
+
+    buildEmlBtn.addEventListener("click", () => {
+      const sel = getSelectedCards();
+      if (!sel.length) { setStatus("⚠️ 請至少勾選一張名片再建立寄信草稿", "error"); return; }
+      const toList = parseEmailList(emlToInput.value);
+      const ccList = parseEmailList(emlCcInput.value);
+      const emlBytes = buildOutlookEmlBytes({
+        toList,
+        ccList,
+        subject: emlSubjectInput.value.trim() || `名片辨識分派（${sel.length} 筆獨立 VCF）`,
+        cards: sel,
+        rules: currentRules,
+        vcfFormat: emlEncodingSelect.value,
+        includeCsv: emlIncludeCsv.checked
+      });
+      const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      triggerBlobDownload(new Blob([emlBytes], { type: "message/rfc822" }), `Outlook名片附件_${sel.length}筆_${day}.eml`);
+      setStatus(`✅ 已下載 .eml 草稿（含 ${sel.length} 個獨立 .vcf 附件），點擊開啟即自動帶入舊版 Outlook 待寄視窗`, "success");
+    });
+
+    // ---------- 14. OCR 主流程（平行併發 3 頁 + 智慧縮圖） ----------
     ocrBtn.addEventListener("click", async () => {
       const keyStorage = currentProvider === "gemini" ? KEYS.geminiKey : KEYS.openaiKey;
       const apiKey = (apiKeyInput.value || localStorage.getItem(keyStorage) || "").trim();
       if (!apiKey) {
-        statusText.textContent = `⚠️ 請先在最上方填入並儲存您的 ${currentProvider === "gemini" ? "Gemini" : "OpenAI"} API Key`;
-        apiKeyInput.focus();
+        renderProviderUI();
+        openModal("apiModal");
+        setStatus("⚠️ 請先設定 API Key 才能開始辨識", "error");
+        setTimeout(() => apiKeyInput.focus(), 100);
         return;
       }
       if (!selectedFiles.length) {
-        statusText.textContent = "⚠️ 請先選取名片 PDF / 圖片，或點「📷 直接拍照」";
+        setStatus("⚠️ 請先選取或拖放名片 PDF / 圖片", "error");
         return;
       }
 
-      localStorage.setItem(keyStorage, apiKey);
-      renderProviderUI();
-      saveRules();
-
-      const rules = getCurrentRules();
       const model = modelSelect.value;
-      const systemPrompt = buildDynamicSystemPrompt(rules);
+      const systemPrompt = buildAtomicOcrPrompt(currentRules.customPrompt);
 
       ocrBtn.disabled = true;
+      progressWrap.classList.add("active");
+      progressFill.style.width = "5%";
+      currentCards = [];
       resultsDiv.innerHTML = "";
-      batchDownloadArea.innerHTML = "";
+      toolbarCard.classList.remove("active");
 
       try {
-        statusText.textContent = "⏳ 正在讀取名片影像...";
+        setStatus("⏳ 正在解析檔案與拆頁...");
         const pageItems = await buildPageItems(selectedFiles);
+        if (!pageItems.length) throw new Error("未偵測到可辨識頁面");
+
         lastCachedCanvases = new Map();
-        const extractedCards = [];
+        const pageResults = new Array(pageItems.length);
+        let finished = 0;
+        let nextIdx = 0;
+        const CONCURRENCY = Math.min(3, pageItems.length);
 
-        for (let idx = 0; idx < pageItems.length; idx++) {
-          const pageNum = idx + 1;
-          const item = pageItems[idx];
-          statusText.textContent = `🤖 正在透過 ${model} 辨識第 ${pageNum} / ${pageItems.length} 頁...`;
-          const canvas = await renderPageItem(item);
-          lastCachedCanvases.set(pageNum, canvas);
-          const b64 = compressCanvasForOcr(canvas, 2200, 0.88);
+        setStatus(`🤖 正在以 ${model} 平行辨識（共 ${pageItems.length} 頁）...`);
 
-          const rawCards =
-            currentProvider === "gemini"
+        async function worker() {
+          while (true) {
+            const idx = nextIdx++;
+            if (idx >= pageItems.length) break;
+            const pageNum = idx + 1;
+            const item = pageItems[idx];
+
+            const { canvas, isLargeSheet } = await renderPageItem(item);
+            lastCachedCanvases.set(pageNum, canvas);
+            const b64 = compressCanvasForOcr(canvas, isLargeSheet);
+
+            const rawCards = currentProvider === "gemini"
               ? await callGemini(b64, item.fileName, pageNum, apiKey, model, systemPrompt)
               : await callOpenAI(b64, item.fileName, pageNum, apiKey, model, systemPrompt);
 
-          for (const rc of rawCards) {
-            const norm = normalizeCardByRules(rc, rules);
-            norm.photo = String(pageNum);
-            if (rules.zip33 && norm.address) {
-              norm.postal_code = await resolveZip33(norm.postal_code, norm.address);
-            }
-            extractedCards.push(norm);
+            pageResults[idx] = rawCards.map(rc => normalizeRawCard(rc, pageNum));
+            finished++;
+            const pct = Math.round((finished / pageItems.length) * 85) + 5;
+            progressFill.style.width = `${pct}%`;
+            setStatus(`🤖 已完成 ${finished} / ${pageItems.length} 頁辨識（${model}）...`);
           }
         }
 
-        await renderEditableCards(extractedCards);
-        statusText.textContent = `✅ 辨識完成！共 ${extractedCards.length} 筆名片，請於下方確認或修改欄位後匯出`;
+        await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
+
+        const allCards = pageResults.flat().filter(Boolean);
+
+        // 併發查詢台灣 3+3 郵遞區號
+        if (currentRules.zip33) {
+          setStatus("📮 正在查詢台灣 3+3 郵遞區號...");
+          await Promise.all(allCards.map(async card => {
+            if (card.address) {
+              card.postal_code = await resolveZip33(card.postal_code, card.address);
+            }
+          }));
+        }
+
+        // 僅於使用者開啟縮圖時才產生 900x900 大頭貼
+        if (currentRules.embedPhoto) {
+          setStatus("🖼️ 正在裁切名片縮圖...");
+          for (const card of allCards) {
+            await ensureCardAvatar(card);
+          }
+        }
+
+        currentCards = allCards;
+        progressFill.style.width = "100%";
+        renderCardsList();
+        setStatus(`✅ 辨識完成！共擷取 ${allCards.length} 筆名片，可自由調整規則或直接匯出／寄送`, "success");
       } catch (err) {
         console.error(err);
-        statusText.textContent = "❌ 辨識失敗：" + (err.name === "AbortError" ? "連線逾時，請稍後再試" : err.message);
+        setStatus("❌ 辨識失敗：" + (err.name === "AbortError" ? "連線逾時，請稍後再試" : err.message), "error");
       } finally {
         ocrBtn.disabled = false;
       }
     });
 
-    pasteBtn.addEventListener("click", async () => {
+    // ---------- 15. 進階 JSON 與規則匯入匯出 ----------
+    $("pasteJsonBtn").addEventListener("click", async () => {
       try {
         const text = await navigator.clipboard.readText();
-        if (text) {
-          jsonInput.value = text;
-          statusText.textContent = "已貼上剪貼簿內容";
-        }
-      } catch (err) {
+        if (text) jsonInput.value = text;
+      } catch (e) {
         jsonInput.focus();
-        statusText.textContent = "請長按輸入框選擇「貼上」";
       }
     });
 
-    generateFromJsonBtn.addEventListener("click", async () => {
+    $("generateFromJsonBtn").addEventListener("click", async () => {
       let raw = jsonInput.value.trim().replace(/^```(?:json)?\s*|\s*```$/gi, "");
-      if (!raw) {
-        statusText.textContent = "⚠️ 請先貼上 JSON";
-        return;
-      }
+      if (!raw) { setStatus("⚠️ 請先貼上 JSON", "error"); return; }
       try {
         let arr = JSON.parse(raw);
         if (!Array.isArray(arr)) arr = [arr];
-        const rules = getCurrentRules();
-        const normalized = [];
-        for (const item of arr) {
-          const norm = normalizeCardByRules(item, rules);
-          if (rules.zip33 && norm.address) {
-            norm.postal_code = await resolveZip33(norm.postal_code, norm.address);
-          }
-          normalized.push(norm);
+        const normalized = arr.map((item, i) => normalizeRawCard(item, i + 1));
+        if (currentRules.zip33) {
+          await Promise.all(normalized.map(async c => {
+            if (c.address) c.postal_code = await resolveZip33(c.postal_code, c.address);
+          }));
         }
-        await renderEditableCards(normalized);
-        statusText.textContent = `✅ 已從 JSON 產生 ${normalized.length} 張確認卡片`;
+        currentCards = normalized;
+        if (currentRules.embedPhoto) {
+          for (const card of currentCards) await ensureCardAvatar(card);
+        }
+        renderCardsList();
+        closeModal("apiModal");
+        setStatus(`✅ 已從 JSON 產生 ${normalized.length} 張確認卡片`, "success");
       } catch (e) {
-        statusText.textContent = "⚠️ JSON 格式錯誤：" + e.message;
+        setStatus("⚠️ JSON 格式錯誤：" + e.message, "error");
       }
     });
+
+    $("exportRuleJsonBtn").addEventListener("click", async () => {
+      const txt = JSON.stringify(currentRules, null, 2);
+      jsonInput.value = txt;
+      try {
+        await navigator.clipboard.writeText(txt);
+        setStatus("✅ 已複製個人 VCF 規則 JSON 至剪貼簿", "success");
+      } catch (e) {
+        setStatus("已將個人規則 JSON 顯示於下方輸入框，請手動複製");
+      }
+    });
+
+    $("importRuleJsonBtn").addEventListener("click", async () => {
+      try {
+        let raw = jsonInput.value.trim();
+        if (!raw && navigator.clipboard?.readText) {
+          raw = (await navigator.clipboard.readText()).trim();
+        }
+        if (!raw) { setStatus("⚠️ 請先將規則 JSON 貼入下方輸入框", "error"); return; }
+        const parsed = JSON.parse(raw);
+        currentRules = { ...structuredCloneObj(DEFAULT_RULES), ...parsed };
+        await onRulesChanged();
+        setStatus("✅ 已成功匯入並套用 VCF 規則", "success");
+      } catch (e) {
+        setStatus("⚠️ 規則 JSON 解析失敗：" + e.message, "error");
+      }
+    });
+
+    // ---------- 16. 初始化 ----------
+    renderProviderUI();
+    updateRuleBadges();
+    renderColleagueChips();
   </script>
 </body>
 </html>
