@@ -345,87 +345,11 @@
       gap: 8px;
       flex-wrap: wrap;
     }
-
-    /* Secretary Outlook Dispatch Panel */
-    .dispatch-panel {
-      margin-top: 14px;
-      padding: 16px;
-      background: #fafafa;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      display: none;
-    }
-    .dispatch-panel.active { display: block; }
-    .dispatch-title {
-      font-size: 14.5px;
-      font-weight: 700;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .chips-area {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-    .colleague-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid #d1d5db;
-      background: #fff;
-      font-size: 12.5px;
-      cursor: pointer;
-      user-select: none;
-      transition: all 0.15s;
-    }
-    .colleague-chip:hover { border-color: var(--brand); }
-    .colleague-chip.selected {
-      background: var(--brand);
-      color: #fff;
-      border-color: var(--brand);
-    }
-    .chip-del {
-      font-weight: 700;
-      opacity: 0.75;
-      margin-left: 2px;
-      padding: 0 2px;
-    }
-    .chip-del:hover { opacity: 1; }
-    .add-colleague-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-    .add-colleague-row input { flex: 1; min-width: 150px; }
-    .dispatch-hint-bar {
+    .toolbar-hint {
       margin-top: 10px;
-      padding: 8px 10px;
-      background: #fff;
-      border: 1px solid #e5e7eb;
-      border-radius: 6px;
       font-size: 12px;
       color: var(--sub);
-      line-height: 1.5;
     }
-    .dispatch-notice {
-      margin-top: 8px;
-      font-size: 12.5px;
-      font-weight: 500;
-      min-height: 18px;
-      color: var(--sub);
-    }
-    .dispatch-notice.error { color: var(--danger); }
-    .dispatch-notice.success { color: var(--success); }
 
     /* Form Controls */
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -737,7 +661,7 @@
   <!-- Hero 橫幅 -->
   <section class="hero">
     <h1>名片批次辨識轉 VCF</h1>
-    <p>純文字高速 OCR · 自訂欄位規則 · ZIP 匯出與舊版 Outlook 一鍵分派</p>
+    <p>純文字高速 OCR · 自訂欄位規則 · ZIP 多檔與 Outlook .eml 附件匯出</p>
   </section>
 
   <!-- 主工作區 -->
@@ -790,8 +714,12 @@
           <span class="selected-count" id="selectedCountBadge">已選 0 / 0 筆</span>
         </div>
         <div class="export-actions">
-          <button type="button" class="btn btn-brand btn-sm" id="toggleDispatchBtn">
-            📧 一鍵分派掃描結果（<span id="dispatchCount">0</span> 筆）
+          <select id="toolbarFormatSelect" style="width: auto; padding: 6px 10px; font-size: 12.5px;">
+            <option value="outlook_v21">🪟 Win 舊版 Outlook (Big5)</option>
+            <option value="vcard3_utf8">🍎 Mac / 手機 (UTF-8)</option>
+          </select>
+          <button type="button" class="btn btn-brand btn-sm" id="buildEmlBtn">
+            📧 一鍵產生 Outlook 附件檔 (.eml)（<span id="dispatchCount">0</span> 筆）
           </button>
           <button type="button" class="btn btn-outline-brand btn-sm" id="downloadZipBtn">
             🗜️ 下載獨立多檔 VCF (ZIP)
@@ -804,65 +732,8 @@
           </button>
         </div>
       </div>
-
-      <!-- 一鍵分派掃描結果面板 -->
-      <div class="dispatch-panel" id="dispatchPanel">
-        <div class="dispatch-title">
-          <span>📧 一鍵分派掃描結果（Win / Mac 舊版 Outlook）</span>
-          <span style="font-size: 12px; font-weight: 400; color: var(--sub);">下載 .eml 點開即可於舊版 Outlook 寄送獨立 .vcf 附件</span>
-        </div>
-
-        <div class="field" style="margin-bottom: 10px;">
-          <label>常用收件人（點選快速代入）</label>
-          <div class="chips-area" id="colleagueChips"></div>
-          <div class="add-colleague-row">
-            <input type="text" id="newColleagueName" placeholder="姓名（如 Alex）" style="max-width: 160px;" />
-            <input type="email" id="newColleagueEmail" placeholder="Email（如 alex@example.com）" />
-            <button type="button" class="btn btn-sm btn-outline" id="addColleagueBtn">＋ 新增常用收件人</button>
-          </div>
-        </div>
-
-        <div class="grid-2" style="margin-bottom: 10px;">
-          <div class="field">
-            <label for="emlToInput">收件人 Email（支援 ; 、 , 或換行分隔）</label>
-            <textarea id="emlToInput" rows="2" placeholder="例如：alex@example.com; jamie@example.com"></textarea>
-          </div>
-          <div class="field">
-            <label for="emlCcInput">副本 CC（選填）</label>
-            <textarea id="emlCcInput" rows="2" placeholder="選填副本 Email"></textarea>
-          </div>
-        </div>
-
-        <div class="grid-2" style="margin-bottom: 10px;">
-          <div class="field">
-            <label for="emlSubjectInput">信件主旨</label>
-            <input type="text" id="emlSubjectInput" placeholder="名片掃描分派（N 筆）" />
-          </div>
-          <div class="field">
-            <label for="emlEncodingSelect">附件 VCF 編碼</label>
-            <select id="emlEncodingSelect">
-              <option value="outlook_v21">🪟 Windows 舊版 Outlook（vCard 2.1 Big5）</option>
-              <option value="vcard3_utf8">🍎 Mac 舊版 Outlook / 手機（vCard 3.0 UTF-8）</option>
-            </select>
-          </div>
-        </div>
-
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-          <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-            <label class="check-label">
-              <input type="checkbox" id="emlIncludeCsv" /> 同時夾帶 Outlook CSV 總表
-            </label>
-            <button type="button" class="btn btn-sm btn-ghost" id="savePastedColleaguesBtn">＋ 記住輸入框內 Email</button>
-          </div>
-          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <button type="button" class="btn btn-outline" id="buildEmltplBtn">🍎 Mac Outlook 範本 (.emltpl)</button>
-            <button type="button" class="btn btn-brand" id="buildEmlBtn">📨 產生 Outlook 草稿 (.eml)</button>
-          </div>
-        </div>
-        <div class="dispatch-hint-bar">
-          💡 <strong>寄送方式</strong>：Windows 舊版 Outlook 雙擊 <code>.eml</code> 即可直接編輯寄出；Mac 舊版 Outlook 開啟 <code>.eml</code> 後點工具列「轉寄」或上方選單「訊息 → 重新傳送」即可帶全附件寄出（或改下載 <code>.emltpl</code>，於 Mac Outlook 點「檔案 → 新增 → 從範本建立郵件」開啟成草稿）。
-        </div>
-        <div class="dispatch-notice" id="dispatchNotice"></div>
+      <div class="toolbar-hint">
+        💡 下載 <code>.eml</code> 用 Outlook 開啟後，直接按「轉寄」填入收件人即可連同全部獨立 <code>.vcf</code> 附件寄出。
       </div>
     </section>
 
@@ -1053,8 +924,7 @@
       openaiKey: "card2vcf_openai_key",
       geminiModel: "card2vcf_gemini_model",
       openaiModel: "card2vcf_openai_model",
-      rules: "card2vcf_rules_v2",
-      colleagues: "card2vcf_colleagues_v1"
+      rules: "card2vcf_rules_v2"
     };
 
     const PROVIDER_MODELS = {
@@ -1161,7 +1031,6 @@
     // ---------- 2. 狀態與持久化 ----------
     let currentProvider = localStorage.getItem(KEYS.provider) || "gemini";
     let currentRules = loadSavedRules();
-    let colleagues = loadColleagues();
     let selectedFiles = [];
     let currentCards = []; // 儲存原子欄位 + UI 狀態 (_selected, _avatarBase64, _avatarUrl, _pageNum, rotate_deg)
     let lastCachedCanvases = new Map();
@@ -1185,24 +1054,6 @@
         console.warn("無法寫入 localStorage 規則：", e);
       }
       updateRuleBadges();
-    }
-
-    function loadColleagues() {
-      try {
-        const raw = localStorage.getItem(KEYS.colleagues);
-        const arr = raw ? JSON.parse(raw) : [];
-        return Array.isArray(arr) ? arr.filter(x => x && x.email) : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function saveColleagues() {
-      try {
-        localStorage.setItem(KEYS.colleagues, JSON.stringify(colleagues));
-      } catch (e) {
-        console.warn("無法寫入 localStorage 常用收件人：", e);
-      }
     }
 
     function structuredCloneObj(obj) {
@@ -1859,14 +1710,7 @@
       return `=?UTF-8?B?${b64}?=`;
     }
 
-    function parseEmailList(rawText) {
-      return String(rawText || "")
-        .split(/[;,\s\r\n]+/)
-        .map(s => s.trim())
-        .filter(s => s.includes("@"));
-    }
-
-    function buildOutlookEmlBytes({ toList, ccList, subject, cards, rules, vcfFormat, includeCsv }) {
+    function buildOutlookEmlBytes({ subject, cards, rules, vcfFormat, includeCsv = false }) {
       const boundary = `----=_CARDVCF_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       const filenames = makeUniqueVcfFilenames(cards, rules);
 
@@ -1886,15 +1730,11 @@
       const bodyB64 = wrapBase64(uint8ToBase64(new TextEncoder().encode(summaryLines.join("\r\n"))));
 
       const headers = [
-        "X-Unsent: 1",
-        "X-Uniform-Type-Identifier: com.apple.mail-draft",
         "MIME-Version: 1.0",
-        `Date: ${new Date().toUTCString()}`
+        `Date: ${new Date().toUTCString()}`,
+        `Subject: ${encodeRfc2047Utf8(subject || `名片辨識匯出（${cards.length} 筆獨立 VCF）`)}`,
+        `Content-Type: multipart/mixed; boundary="${boundary}"`
       ];
-      if (toList && toList.length) headers.push(`To: ${toList.join(", ")}`);
-      if (ccList && ccList.length) headers.push(`Cc: ${ccList.join(", ")}`);
-      headers.push(`Subject: ${encodeRfc2047Utf8(subject || `名片辨識匯出（${cards.length} 筆）`)}`);
-      headers.push(`Content-Type: multipart/mixed; boundary="${boundary}"`);
 
       const parts = [headers.join("\r\n"), "", `--${boundary}`];
       parts.push(
@@ -2271,26 +2111,12 @@
     const deselectAllBtn = $("deselectAllBtn");
     const invertSelBtn = $("invertSelBtn");
     const selectedCountBadge = $("selectedCountBadge");
+    const toolbarFormatSelect = $("toolbarFormatSelect");
     const dispatchCount = $("dispatchCount");
-    const toggleDispatchBtn = $("toggleDispatchBtn");
+    const buildEmlBtn = $("buildEmlBtn");
     const downloadZipBtn = $("downloadZipBtn");
     const downloadMergedBtn = $("downloadMergedBtn");
     const downloadCsvBtn = $("downloadCsvBtn");
-    const dispatchPanel = $("dispatchPanel");
-
-    const colleagueChips = $("colleagueChips");
-    const newColleagueName = $("newColleagueName");
-    const newColleagueEmail = $("newColleagueEmail");
-    const addColleagueBtn = $("addColleagueBtn");
-    const emlToInput = $("emlToInput");
-    const emlCcInput = $("emlCcInput");
-    const emlSubjectInput = $("emlSubjectInput");
-    const emlEncodingSelect = $("emlEncodingSelect");
-    const emlIncludeCsv = $("emlIncludeCsv");
-    const savePastedColleaguesBtn = $("savePastedColleaguesBtn");
-    const buildEmlBtn = $("buildEmlBtn");
-    const buildEmltplBtn = $("buildEmltplBtn");
-    const dispatchNotice = $("dispatchNotice");
     const resultsDiv = $("resultsDiv");
 
     // Modal elements
@@ -2321,14 +2147,6 @@
     function setStatus(msg, type = "") {
       statusText.textContent = msg;
       statusText.className = "status-line" + (type ? " " + type : "");
-    }
-
-    function setDispatchNotice(msg, type = "") {
-      if (dispatchNotice) {
-        dispatchNotice.textContent = msg;
-        dispatchNotice.className = "dispatch-notice" + (type ? " " + type : "");
-      }
-      setStatus(msg, type);
     }
 
     function triggerBlobDownload(blob, filename) {
@@ -2461,6 +2279,7 @@
       const encLabel = currentRules.vcfFormat === "outlook_v21" ? "Win Big5" : "Mac/手機 UTF-8";
       navRuleBadge.textContent = nameLabel;
       inlineRuleDesc.textContent = `${nameLabel} · ${photoLabel} · ${encLabel}`;
+      if (toolbarFormatSelect) toolbarFormatSelect.value = currentRules.vcfFormat || "outlook_v21";
     }
 
     function renderBlockBuilders() {
@@ -2759,7 +2578,7 @@
       if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
     });
 
-    // ---------- 12. 確認卡片、分派勾選與常用收件人 ----------
+    // ---------- 12. 確認卡片與勾選 ----------
     function getSelectedCards() {
       return currentCards.filter(c => c._selected);
     }
@@ -2770,9 +2589,6 @@
       toolbarCard.classList.toggle("active", total > 0);
       selectedCountBadge.textContent = `已選 ${sel} / ${total} 筆`;
       dispatchCount.textContent = String(sel);
-      if (!emlSubjectInput.dataset.edited) {
-        emlSubjectInput.value = `名片辨識分派（${sel} 筆獨立 VCF）`;
-      }
     }
 
     function syncJsonTextarea() {
@@ -2787,142 +2603,6 @@
         2
       );
     }
-
-    function renderColleagueChips() {
-      colleagueChips.innerHTML = "";
-      if (!colleagues.length) {
-        const empty = document.createElement("span");
-        empty.style.cssText = "font-size:12px;color:var(--sub);";
-        empty.textContent = "尚未新增常用收件人 — 可於下方新增或貼上 Email 後記住";
-        colleagueChips.appendChild(empty);
-        return;
-      }
-      const currentTo = new Set(parseEmailList(emlToInput.value).map(e => e.toLowerCase()));
-      colleagues.forEach((col, idx) => {
-        const chip = document.createElement("span");
-        chip.className = "colleague-chip" + (currentTo.has(col.email.toLowerCase()) ? " selected" : "");
-        chip.title = col.email;
-
-        const text = document.createElement("span");
-        text.textContent = col.name ? `${col.name} (${col.email})` : col.email;
-        chip.appendChild(text);
-
-        const del = document.createElement("span");
-        del.className = "chip-del";
-        del.textContent = "×";
-        del.title = "從常寄名單移除";
-        del.addEventListener("click", e => {
-          e.stopPropagation();
-          colleagues.splice(idx, 1);
-          saveColleagues();
-          renderColleagueChips();
-        });
-        chip.appendChild(del);
-
-        chip.addEventListener("click", () => {
-          const list = parseEmailList(emlToInput.value);
-          const lower = col.email.toLowerCase();
-          const exists = list.some(x => x.toLowerCase() === lower);
-          const next = exists ? list.filter(x => x.toLowerCase() !== lower) : [...list, col.email];
-          emlToInput.value = next.join("; ");
-          renderColleagueChips();
-        });
-
-        colleagueChips.appendChild(chip);
-      });
-    }
-
-    function extractSingleNameAndEmail(rawName, rawEmail) {
-      let name = String(rawName || "").trim();
-      let emailText = String(rawEmail || "").trim();
-      if (!emailText && name.includes("@")) {
-        emailText = name;
-        name = "";
-      }
-      const angleMatch = emailText.match(/^([^<]*?)<\s*([^>\s]+@[^>\s]+)\s*>$/);
-      if (angleMatch) {
-        if (!name) name = angleMatch[1].trim().replace(/^["']|["']$/g, "");
-        emailText = angleMatch[2].trim();
-      }
-      const valid = parseEmailList(emailText);
-      return { name, email: valid[0] || "" };
-    }
-
-    function handleAddColleague() {
-      const parsed = extractSingleNameAndEmail(newColleagueName.value, newColleagueEmail.value);
-      if (parsed.email) {
-        const lower = parsed.email.toLowerCase();
-        const existing = colleagues.find(c => c.email.toLowerCase() === lower);
-        if (!existing) {
-          colleagues.push({ name: parsed.name || parsed.email.split("@")[0], email: parsed.email });
-          saveColleagues();
-        } else if (parsed.name) {
-          existing.name = parsed.name;
-          saveColleagues();
-        }
-        const toList = parseEmailList(emlToInput.value);
-        if (!toList.some(x => x.toLowerCase() === lower)) {
-          emlToInput.value = [...toList, parsed.email].join("; ");
-        }
-        newColleagueName.value = "";
-        newColleagueEmail.value = "";
-        renderColleagueChips();
-        setDispatchNotice(`✅ 已新增並帶入常用收件人：${parsed.name || parsed.email}`, "success");
-        return;
-      }
-
-      const fromBox = parseEmailList(emlToInput.value);
-      if (fromBox.length) {
-        let added = 0;
-        const customName = newColleagueName.value.trim();
-        fromBox.forEach((em, idx) => {
-          if (!colleagues.some(c => c.email.toLowerCase() === em.toLowerCase())) {
-            const label = (fromBox.length === 1 && idx === 0 && customName) ? customName : em.split("@")[0];
-            colleagues.push({ name: label, email: em });
-            added++;
-          }
-        });
-        saveColleagues();
-        newColleagueName.value = "";
-        renderColleagueChips();
-        setDispatchNotice(added ? `✅ 已從收件人欄記住 ${added} 位常用收件人` : "收件人欄的 Email 已在常用名單中", "success");
-        return;
-      }
-
-      setDispatchNotice("⚠️ 請先在左側「Email」欄輸入有效信箱（如 alex@example.com）再點新增", "error");
-      newColleagueEmail.focus();
-    }
-
-    addColleagueBtn.addEventListener("click", handleAddColleague);
-    [newColleagueName, newColleagueEmail].forEach(inp => {
-      inp.addEventListener("keydown", e => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          handleAddColleague();
-        }
-      });
-    });
-
-    savePastedColleaguesBtn.addEventListener("click", () => {
-      const list = [...parseEmailList(emlToInput.value), ...parseEmailList(emlCcInput.value)];
-      if (!list.length) {
-        setDispatchNotice("⚠️ 收件人欄內沒有有效 Email", "error");
-        return;
-      }
-      let added = 0;
-      for (const email of list) {
-        if (!colleagues.some(c => c.email.toLowerCase() === email.toLowerCase())) {
-          colleagues.push({ name: email.split("@")[0], email });
-          added++;
-        }
-      }
-      saveColleagues();
-      renderColleagueChips();
-      setDispatchNotice(added ? `✅ 已新增 ${added} 位常用收件人` : "輸入框內的 Email 皆已在名單中", "success");
-    });
-
-    emlToInput.addEventListener("input", renderColleagueChips);
-    emlSubjectInput.addEventListener("input", () => { emlSubjectInput.dataset.edited = "1"; });
 
     function renderCardsList() {
       resultsDiv.innerHTML = "";
@@ -3155,13 +2835,24 @@
       renderCardsList();
     });
 
-    toggleDispatchBtn.addEventListener("click", () => {
-      dispatchPanel.classList.toggle("active");
-      if (dispatchPanel.classList.contains("active")) {
-        emlEncodingSelect.value = currentRules.vcfFormat || "outlook_v21";
-        renderColleagueChips();
-        emlToInput.focus();
-      }
+    toolbarFormatSelect.addEventListener("change", () => {
+      currentRules.vcfFormat = toolbarFormatSelect.value;
+      onRulesChanged();
+    });
+
+    buildEmlBtn.addEventListener("click", () => {
+      const sel = getSelectedCards();
+      if (!sel.length) { setStatus("⚠️ 請至少勾選一張名片再產生 .eml", "error"); return; }
+      const emlBytes = buildOutlookEmlBytes({
+        subject: `名片辨識匯出（${sel.length} 筆獨立 VCF）`,
+        cards: sel,
+        rules: currentRules,
+        vcfFormat: currentRules.vcfFormat,
+        includeCsv: false
+      });
+      const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      triggerBlobDownload(new Blob([emlBytes], { type: "message/rfc822" }), `Outlook名片附件_${sel.length}筆_${day}.eml`);
+      setStatus(`✅ 已下載 .eml（含 ${sel.length} 個獨立 .vcf 附件），用 Outlook 開啟後按「轉寄」填入收件人即可寄出`, "success");
     });
 
     downloadZipBtn.addEventListener("click", () => {
@@ -3196,36 +2887,6 @@
       triggerBlobDownload(new Blob([bytes], { type: mime }), `outlook_contacts_${sel.length}.csv`);
       setStatus(`✅ 已匯出 Outlook CSV（${sel.length} 筆）`, "success");
     });
-
-    function exportDraftFile(ext) {
-      const sel = getSelectedCards();
-      if (!sel.length) {
-        setDispatchNotice("⚠️ 請至少勾選一張名片再產生檔案", "error");
-        return;
-      }
-      const toList = parseEmailList(emlToInput.value);
-      const ccList = parseEmailList(emlCcInput.value);
-      const emlBytes = buildOutlookEmlBytes({
-        toList,
-        ccList,
-        subject: emlSubjectInput.value.trim() || `名片辨識分派（${sel.length} 筆獨立 VCF）`,
-        cards: sel,
-        rules: currentRules,
-        vcfFormat: emlEncodingSelect.value,
-        includeCsv: emlIncludeCsv.checked
-      });
-      const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-      if (ext === "emltpl") {
-        triggerBlobDownload(new Blob([emlBytes], { type: "message/rfc822" }), `Outlook名片範本_${sel.length}筆_${day}.emltpl`);
-        setDispatchNotice(`✅ 已下載 .emltpl（含 ${sel.length} 個獨立 .vcf 附件），請於 Mac Outlook 點「檔案 → 新增 → 從範本建立郵件」開啟成草稿`, "success");
-      } else {
-        triggerBlobDownload(new Blob([emlBytes], { type: "message/rfc822" }), `Outlook名片附件_${sel.length}筆_${day}.eml`);
-        setDispatchNotice(`✅ 已下載 .eml（含 ${sel.length} 個獨立 .vcf 附件）。Windows 直接雙擊即可傳送；Mac 開啟後點「轉寄」或選單「訊息 → 重新傳送」即可寄出`, "success");
-      }
-    }
-
-    buildEmlBtn.addEventListener("click", () => exportDraftFile("eml"));
-    buildEmltplBtn.addEventListener("click", () => exportDraftFile("emltpl"));
 
     // ---------- 14. OCR 主流程（平行併發 3 頁 + 智慧縮圖） ----------
     ocrBtn.addEventListener("click", async () => {
@@ -3391,7 +3052,6 @@
     // ---------- 16. 初始化 ----------
     renderProviderUI();
     updateRuleBadges();
-    renderColleagueChips();
   </script>
 </body>
 </html>
