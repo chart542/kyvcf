@@ -730,10 +730,13 @@
           <button type="button" class="btn btn-outline btn-sm" id="downloadCsvBtn">
             📊 匯出 Outlook CSV
           </button>
+          <a class="btn btn-outline btn-sm" href="https://contacts.google.com" target="_blank" rel="noopener">
+            ☁️ 開啟 Google 聯絡人匯入
+          </a>
         </div>
       </div>
       <div class="toolbar-hint">
-        💡 下載 <code>.eml</code> 用 Outlook 開啟後，直接按「轉寄」填入收件人即可連同全部獨立 <code>.vcf</code> 附件寄出。
+        💡 下載 <code>.vcf</code> 後可至上方「開啟 Google 聯絡人匯入」選取檔案匯入（可保留名片縮圖）；下載 <code>.eml</code> 用 Outlook 開啟後按「轉寄」即可連同全部 <code>.vcf</code> 附件寄出。
       </div>
     </section>
 
@@ -1078,7 +1081,8 @@
       postal_code: { type: "string" },
       address: { type: "string" },
       notes: { type: "string" },
-      box_2d: { type: "array", items: { type: "integer" } }
+      box_2d: { type: "array", items: { type: "integer" } },
+      corners_2d: { type: "array", items: { type: "integer" } }
     };
     const CARD_REQUIRED = Object.keys(CARD_PROPERTIES);
 
@@ -1125,7 +1129,8 @@
         "6. email、website。\n" +
         "7. postal_code（僅郵遞區號數字，未標示留空）與 address（不含郵遞區號的純地址）。\n" +
         "8. notes：其他補充資訊（統編、Line ID 等）。\n" +
-        "9. box_2d：若同頁含多張名片（例如 A4 掃描拼貼），為每張各建一筆物件並以 0~1000 正規化座標 [ymin, xmin, ymax, xmax] 標示範圍；單張滿版填 [0, 0, 1000, 1000]。" +
+        "9. box_2d：以 0~1000 正規化座標 [ymin, xmin, ymax, xmax] 標示名片外接矩形；單張滿版填 [0, 0, 1000, 1000]。\n" +
+        "10. corners_2d：請依名片「正面閱讀方向」的【左上、右上、右下、左下】四個角落順序，回傳 8 個 0~1000 正規化座標 [y1, x1, y2, x2, y3, x3, y4, x4]（即使名片斜放 45 度、橫躺或上下顛倒，也請緊貼名片實體紙張四個頂點，以利系統自動旋轉扶正並裁去背景斜邊）。" +
         extra
       );
     }
@@ -1179,10 +1184,12 @@
         notes: String(source.notes || "").trim()
       };
       const box2d = Array.isArray(raw?.box_2d) && raw.box_2d.length === 4 ? raw.box_2d.map(Number) : [0, 0, 1000, 1000];
+      const corners2d = Array.isArray(raw?.corners_2d) && raw.corners_2d.length === 8 ? raw.corners_2d.map(Number) : null;
       return {
         _atomic: atomic,
         out: composeVcardFields(atomic, rules || DEFAULT_RULES),
         box_2d: box2d,
+        corners_2d: corners2d,
         rotate_deg: Number(raw?.rotate_deg) || 0,
         photo: String(raw?.photo || pageNum || "1").trim(),
         _selected: raw?._selected !== undefined ? Boolean(raw._selected) : true,
@@ -1849,9 +1856,67 @@
       return target.toDataURL("image/jpeg", quality).split(",")[1];
     }
 
-    function cropAndOrientCanvas(sourceCanvas, box2d, rotateDeg = 0, enableCrop = true) {
+    function cropAndOrientCanvas(sourceCanvas, box2d, rotateDeg = 0, enableCrop = true, corners2d = null) {
       let working = sourceCanvas;
-      if (enableCrop && Array.isArray(box2d) && box2d.length === 4) {
+      let deskewed = false;
+
+      // 1. 若有精準四頂點 corners_2d ([y1,x1, y2,x2, y3,x3, y4,x4])，優先以任意角度旋轉扶正並緊密裁切名片實體矩形
+      if (enableCrop && Array.isArray(corners2d) && corners2d.length === 8 && corners2d.every(Number.isFinite)) {
+        const sw = working.width;
+        const sh = working.height;
+        const pts = [];
+        for (let i = 0; i < 8; i += 2) {
+          pts.push({ y: (corners2d[i] * sh) / 1000, x: (corners2d[i + 1] * sw) / 1000 });
+        }
+        const [tl, tr, br, bl] = pts;
+        const top = { x: tr.x - tl.x, y: tr.y - tl.y };
+        const bot = { x: br.x - bl.x, y: br.y - bl.y };
+        const left = { x: bl.x - tl.x, y: bl.y - tl.y };
+        const right = { x: br.x - tr.x, y: br.y - tr.y };
+        const lenTop = Math.hypot(top.x, top.y);
+        const lenBot = Math.hypot(bot.x, bot.y);
+        const lenLeft = Math.hypot(left.x, left.y);
+        const lenRight = Math.hypot(right.x, right.y);
+        const cardW = (lenTop + lenBot) / 2;
+        const cardH = (lenLeft + lenRight) / 2;
+        const cross = top.x * left.y - top.y * left.x;
+        const cosAlign = (lenTop > 1 && lenBot > 1) ? ((top.x * bot.x + top.y * bot.y) / (lenTop * lenBot)) : 0;
+        const ratio = cardH > 0 ? cardW / cardH : 0;
+
+        if (cardW >= 80 && cardH >= 50 && cross > 0 && cosAlign > 0.85 && ratio >= 0.35 && ratio <= 3.5) {
+          const avgDx = (top.x + bot.x) / 2;
+          const avgDy = (top.y + bot.y) / 2;
+          const angleRad = Math.atan2(avgDy, avgDx);
+          const nearFullUpright =
+            Math.abs(angleRad) < 0.03 &&
+            cardW > sw * 0.94 &&
+            cardH > sh * 0.94;
+
+          if (!nearFullUpright) {
+            const cx = (tl.x + tr.x + br.x + bl.x) / 4;
+            const cy = (tl.y + tr.y + br.y + bl.y) / 4;
+            const pad = 1.02;
+            const outW = Math.max(20, Math.round(cardW * pad));
+            const outH = Math.max(20, Math.round(cardH * pad));
+            const deskew = document.createElement("canvas");
+            deskew.width = outW;
+            deskew.height = outH;
+            const dctx = deskew.getContext("2d");
+            dctx.fillStyle = "#ffffff";
+            dctx.fillRect(0, 0, outW, outH);
+            dctx.imageSmoothingEnabled = true;
+            dctx.imageSmoothingQuality = "high";
+            dctx.translate(outW / 2, outH / 2);
+            dctx.rotate(-angleRad);
+            dctx.drawImage(working, -cx, -cy);
+            working = deskew;
+          }
+          deskewed = true;
+        }
+      }
+
+      // 2. 若無有效 corners_2d，回退使用 axis-aligned box_2d 裁切
+      if (!deskewed && enableCrop && Array.isArray(box2d) && box2d.length === 4) {
         const [ymin, xmin, ymax, xmax] = box2d.map(Number);
         const boxW = xmax - xmin;
         const boxH = ymax - ymin;
@@ -1932,7 +1997,7 @@
       const pageNum = parseInt(card.photo, 10);
       const rawCanvas = Number.isFinite(pageNum) ? lastCachedCanvases.get(pageNum) : null;
       if (!rawCanvas) return null;
-      const oriented = cropAndOrientCanvas(rawCanvas, card.box_2d, card.rotate_deg, currentRules.autoCrop);
+      const oriented = cropAndOrientCanvas(rawCanvas, card.box_2d, card.rotate_deg, currentRules.autoCrop, card.corners_2d);
       const av = makeInscribedAvatar(oriented, 900);
       card._avatarBase64 = av.base64;
       card._avatarUrl = av.dataUrl;
@@ -2717,8 +2782,8 @@
           const cNow = getEffectiveComposed(card, currentRules);
           const text = buildVcardText(card, currentRules);
           const bytes = encodeVcardBytes(text, currentRules.vcfFormat);
-          const mime = currentRules.vcfFormat === "outlook_v21" ? "text/vcard" : "text/vcard;charset=utf-8";
-          triggerBlobDownload(new Blob([bytes], { type: mime }), `${sanitizeFilename(cNow.fn)}.vcf`);
+          // Use application/octet-stream so iOS Safari downloads the .vcf into Files instead of Quick Look
+          triggerBlobDownload(new Blob([bytes], { type: "application/octet-stream" }), `${sanitizeFilename(cNow.fn)}.vcf`);
         });
         actions.appendChild(singleDlBtn);
 
@@ -2874,9 +2939,9 @@
       if (!sel.length) { setStatus("⚠️ 請至少勾選一張名片", "error"); return; }
       const merged = sel.map(c => buildVcardText(c, currentRules)).join("");
       const bytes = encodeVcardBytes(merged, currentRules.vcfFormat);
-      const mime = currentRules.vcfFormat === "outlook_v21" ? "text/vcard" : "text/vcard;charset=utf-8";
-      triggerBlobDownload(new Blob([bytes], { type: mime }), `all_contacts_${sel.length}.vcf`);
-      setStatus(`✅ 已下載合併單一 VCF（${sel.length} 筆，適用手機／Google 聯絡人）`, "success");
+      // Use application/octet-stream so iOS Safari downloads the .vcf into Files instead of Quick Look
+      triggerBlobDownload(new Blob([bytes], { type: "application/octet-stream" }), `all_contacts_${sel.length}.vcf`);
+      setStatus(`✅ 已下載合併單一 VCF（${sel.length} 筆），請至 Google 聯絡人網頁點「匯入」選取檔案`, "success");
     });
 
     downloadCsvBtn.addEventListener("click", () => {
