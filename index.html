@@ -1081,8 +1081,7 @@
       postal_code: { type: "string" },
       address: { type: "string" },
       notes: { type: "string" },
-      box_2d: { type: "array", items: { type: "integer" } },
-      corners_2d: { type: "array", items: { type: "integer" } }
+      box_2d: { type: "array", items: { type: "integer" } }
     };
     const CARD_REQUIRED = Object.keys(CARD_PROPERTIES);
 
@@ -1129,8 +1128,7 @@
         "6. email、website。\n" +
         "7. postal_code（僅郵遞區號數字，未標示留空）與 address（不含郵遞區號的純地址）。\n" +
         "8. notes：其他補充資訊（統編、Line ID 等）。\n" +
-        "9. box_2d：以 0~1000 正規化座標 [ymin, xmin, ymax, xmax] 標示名片外接矩形；單張滿版填 [0, 0, 1000, 1000]。\n" +
-        "10. corners_2d：請依名片「正面閱讀方向」的【左上、右上、右下、左下】四個角落順序，回傳 8 個 0~1000 正規化座標 [y1, x1, y2, x2, y3, x3, y4, x4]（即使名片斜放 45 度、橫躺或上下顛倒，也請緊貼名片實體紙張四個頂點，以利系統自動旋轉扶正並裁去背景斜邊）。" +
+        "9. box_2d：若同頁含多張名片（例如 A4 掃描拼貼），為每張各建一筆物件並以 0~1000 正規化座標 [ymin, xmin, ymax, xmax] 標示範圍；單張滿版填 [0, 0, 1000, 1000]。" +
         extra
       );
     }
@@ -1184,12 +1182,10 @@
         notes: String(source.notes || "").trim()
       };
       const box2d = Array.isArray(raw?.box_2d) && raw.box_2d.length === 4 ? raw.box_2d.map(Number) : [0, 0, 1000, 1000];
-      const corners2d = Array.isArray(raw?.corners_2d) && raw.corners_2d.length === 8 ? raw.corners_2d.map(Number) : null;
       return {
         _atomic: atomic,
         out: composeVcardFields(atomic, rules || DEFAULT_RULES),
         box_2d: box2d,
-        corners_2d: corners2d,
         rotate_deg: Number(raw?.rotate_deg) || 0,
         photo: String(raw?.photo || pageNum || "1").trim(),
         _selected: raw?._selected !== undefined ? Boolean(raw._selected) : true,
@@ -1856,247 +1852,9 @@
       return target.toDataURL("image/jpeg", quality).split(",")[1];
     }
 
-    function refineAndSnapTiltedCard(workCanvas, estW, estH) {
-      const w = workCanvas.width;
-      const h = workCanvas.height;
-      const ctx = workCanvas.getContext("2d");
-      const data = ctx.getImageData(0, 0, w, h).data;
-
-      // 1. 取外圍 8% 背景亮度中位數，並取中心名片紙張 p75 / p25 亮度（抗漸層陰影與名片文字/QR干擾）
-      const bgLumas = [];
-      const ringX = Math.max(4, Math.floor(w * 0.08));
-      const ringY = Math.max(4, Math.floor(h * 0.08));
-      for (let y = 0; y < h; y += 3) {
-        for (let x = 0; x < w; x += 3) {
-          if (x > ringX && x < w - ringX && y > ringY && y < h - ringY) continue;
-          const idx = (y * w + x) * 4;
-          if (data[idx + 3] < 200) continue;
-          bgLumas.push(0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]);
-        }
-      }
-
-      const centerLumas = [];
-      for (let y = Math.floor(h * 0.28); y < Math.floor(h * 0.72); y += 3) {
-        for (let x = Math.floor(w * 0.28); x < Math.floor(w * 0.72); x += 3) {
-          const idx = (y * w + x) * 4;
-          if (data[idx + 3] < 200) continue;
-          centerLumas.push(0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]);
-        }
-      }
-
-      const fallbackReturn = () => {
-        const cw = Math.min(w, Math.round(estW * 1.03));
-        const ch = Math.min(h, Math.round(estH * 1.03));
-        const sx = Math.max(0, Math.floor((w - cw) / 2));
-        const sy = Math.max(0, Math.floor((h - ch) / 2));
-        const out = document.createElement("canvas");
-        out.width = cw;
-        out.height = ch;
-        const octx = out.getContext("2d");
-        octx.fillStyle = "#ffffff";
-        octx.fillRect(0, 0, cw, ch);
-        octx.drawImage(workCanvas, sx, sy, cw, ch, 0, 0, cw, ch);
-        return out;
-      };
-
-      if (bgLumas.length < 20 || centerLumas.length < 20) return fallbackReturn();
-      bgLumas.sort((a, b) => a - b);
-      centerLumas.sort((a, b) => a - b);
-      const bgMed = bgLumas[Math.floor(bgLumas.length * 0.5)];
-      const bgUpper = bgLumas[Math.floor(bgLumas.length * 0.75)];
-      const paperP75 = centerLumas[Math.floor(centerLumas.length * 0.75)];
-      const paperP25 = centerLumas[Math.floor(centerLumas.length * 0.25)];
-
-      const isLightCard = paperP75 > bgMed + 22 && bgUpper < paperP75 - 10;
-      const isDarkCard = !isLightCard && bgMed > 205 && paperP25 < bgMed - 32;
-      if (!isLightCard && !isDarkCard) return fallbackReturn();
-
-      const thresh = isLightCard
-        ? Math.max(bgUpper + 16, bgMed + (paperP75 - bgMed) * 0.45)
-        : (bgMed - (bgMed - paperP25) * 0.45);
-      const isCardPx = (lum) => (isLightCard ? lum >= thresh : lum <= thresh);
-
-      // 2. 零 API 額度微調：以最小外接矩形面積法在 ±6° 內以 0.5° 精細掃描殘留傾斜角
-      const fgPts = [];
-      for (let y = 0; y < h; y += 4) {
-        for (let x = 0; x < w; x += 4) {
-          const idx = (y * w + x) * 4;
-          if (data[idx + 3] < 200) continue;
-          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-          if (isCardPx(lum)) fgPts.push([x - w / 2, y - h / 2]);
-        }
-      }
-
-      let refinedCanvas = workCanvas;
-      if (fgPts.length >= 40) {
-        let bestArea = Infinity;
-        let bestDeg = 0;
-        const pIdxLow = Math.floor(fgPts.length * 0.015);
-        const pIdxHigh = Math.max(pIdxLow, Math.floor(fgPts.length * 0.985) - 1);
-        for (let stepDeg = -12; stepDeg <= 12; stepDeg++) {
-          const deg = stepDeg * 0.5;
-          const rad = (deg * Math.PI) / 180;
-          const c = Math.cos(-rad);
-          const s = Math.sin(-rad);
-          const xs = new Float32Array(fgPts.length);
-          const ys = new Float32Array(fgPts.length);
-          for (let i = 0; i < fgPts.length; i++) {
-            const px = fgPts[i][0];
-            const py = fgPts[i][1];
-            xs[i] = px * c - py * s;
-            ys[i] = px * s + py * c;
-          }
-          xs.sort();
-          ys.sort();
-          const area = (xs[pIdxHigh] - xs[pIdxLow]) * (ys[pIdxHigh] - ys[pIdxLow]);
-          if (area < bestArea) {
-            bestArea = area;
-            bestDeg = deg;
-          }
-        }
-        if (Math.abs(bestDeg) >= 0.5) {
-          const rotTmp = document.createElement("canvas");
-          rotTmp.width = w;
-          rotTmp.height = h;
-          const rctx = rotTmp.getContext("2d");
-          rctx.clearRect(0, 0, w, h);
-          rctx.imageSmoothingEnabled = true;
-          rctx.imageSmoothingQuality = "high";
-          rctx.translate(w / 2, h / 2);
-          rctx.rotate((-bestDeg * Math.PI) / 180);
-          rctx.drawImage(workCanvas, -w / 2, -h / 2);
-          refinedCanvas = rotTmp;
-        }
-      }
-
-      // 3. 重新掃描微調後畫布的亮面投影，緊密收斂至名片實體紙張邊緣（不留黑灰桌邊）
-      const rData = refinedCanvas === workCanvas ? data : refinedCanvas.getContext("2d").getImageData(0, 0, w, h).data;
-      const rowHits = new Uint32Array(h);
-      const colHits = new Uint32Array(w);
-      const step = 2;
-      for (let y = 0; y < h; y += step) {
-        for (let x = 0; x < w; x += step) {
-          const idx = (y * w + x) * 4;
-          if (rData[idx + 3] < 200) continue;
-          const lum = 0.299 * rData[idx] + 0.587 * rData[idx + 1] + 0.114 * rData[idx + 2];
-          if (isCardPx(lum)) {
-            rowHits[y]++;
-            colHits[x]++;
-          }
-        }
-      }
-
-      const findSpan = (arr, len, minFrac) => {
-        let maxVal = 0;
-        for (let i = 0; i < len; i += step) {
-          if (arr[i] > maxVal) maxVal = arr[i];
-        }
-        const cut = Math.max(3, Math.floor(maxVal * minFrac));
-        let bestStart = -1, bestEnd = -1;
-        let curStart = -1;
-        for (let i = 0; i < len; i += step) {
-          if (arr[i] >= cut) {
-            if (curStart < 0) curStart = i;
-            if (i - curStart >= bestEnd - bestStart) {
-              bestStart = curStart;
-              bestEnd = i;
-            }
-          } else {
-            curStart = -1;
-          }
-        }
-        return [bestStart, bestEnd];
-      };
-
-      const [y1, y2] = findSpan(rowHits, h, 0.42);
-      const [x1, x2] = findSpan(colHits, w, 0.42);
-      const rw = x2 - x1;
-      const rh = y2 - y1;
-      if (rw >= Math.max(60, estW * 0.50) && rh >= Math.max(40, estH * 0.50) && rw / rh >= 0.45 && rw / rh <= 3.0) {
-        const out = document.createElement("canvas");
-        out.width = rw;
-        out.height = rh;
-        const octx = out.getContext("2d");
-        octx.fillStyle = "#ffffff";
-        octx.fillRect(0, 0, rw, rh);
-        octx.drawImage(refinedCanvas, x1, y1, rw, rh, 0, 0, rw, rh);
-        return out;
-      }
-      return fallbackReturn();
-    }
-
-    function cropAndOrientCanvas(sourceCanvas, box2d, rotateDeg = 0, enableCrop = true, corners2d = null) {
+    function cropAndOrientCanvas(sourceCanvas, box2d, rotateDeg = 0, enableCrop = true) {
       let working = sourceCanvas;
-      let deskewed = false;
-
-      // 1. 若有四頂點 corners_2d ([y1,x1, y2,x2, y3,x3, y4,x4])，以「寬裕中繼旋轉 + 實拍紙張邊緣自動貼齊」精準扶正並避免切邊
-      if (enableCrop && Array.isArray(corners2d) && corners2d.length === 8 && corners2d.every(Number.isFinite)) {
-        const sw = working.width;
-        const sh = working.height;
-        const pts = [];
-        for (let i = 0; i < 8; i += 2) {
-          pts.push({ y: (corners2d[i] * sh) / 1000, x: (corners2d[i + 1] * sw) / 1000 });
-        }
-        const [tl, tr, br, bl] = pts;
-        const top = { x: tr.x - tl.x, y: tr.y - tl.y };
-        const bot = { x: br.x - bl.x, y: br.y - bl.y };
-        const left = { x: bl.x - tl.x, y: bl.y - tl.y };
-        const right = { x: br.x - tr.x, y: br.y - tr.y };
-        const lenTop = Math.hypot(top.x, top.y);
-        const lenBot = Math.hypot(bot.x, bot.y);
-        const lenLeft = Math.hypot(left.x, left.y);
-        const lenRight = Math.hypot(right.x, right.y);
-        const cardW = (lenTop + lenBot) / 2;
-        const cardH = (lenLeft + lenRight) / 2;
-        const cross = top.x * left.y - top.y * left.x;
-        const cosAlign = (lenTop > 1 && lenBot > 1) ? ((top.x * bot.x + top.y * bot.y) / (lenTop * lenBot)) : 0;
-        const ratio = cardH > 0 ? cardW / cardH : 0;
-
-        if (cardW >= 80 && cardH >= 50 && cross > 0 && cosAlign > 0.80 && ratio >= 0.35 && ratio <= 3.5) {
-          const avgDx = (top.x + bot.x) / 2;
-          const avgDy = (top.y + bot.y) / 2;
-          const angleRad = Math.atan2(avgDy, avgDx);
-          const nearFullUpright =
-            Math.abs(angleRad) < 0.03 &&
-            cardW > sw * 0.94 &&
-            cardH > sh * 0.94;
-
-          if (!nearFullUpright) {
-            let cx = (tl.x + tr.x + br.x + bl.x) / 4;
-            let cy = (tl.y + tr.y + br.y + bl.y) / 4;
-            // 若 box_2d 有效，取其中心與 corners 中心做融合，修正 Gemini 多邊形偏移
-            if (Array.isArray(box2d) && box2d.length === 4 && box2d.every(Number.isFinite)) {
-              const [by1, bx1, by2, bx2] = box2d.map(Number);
-              if (bx2 > bx1 && by2 > by1 && (bx2 - bx1) * (by2 - by1) < 920000) {
-                const bcx = ((bx1 + bx2) / 2) * sw / 1000;
-                const bcy = ((by1 + by2) / 2) * sh / 1000;
-                cx = (cx + bcx) / 2;
-                cy = (cy + bcy) / 2;
-              }
-            }
-            const estW = Math.max(cardW, cardH * 1.35);
-            const estH = cardH;
-            const workW = Math.max(40, Math.round(estW * 1.45));
-            const workH = Math.max(40, Math.round(estH * 1.45));
-            const tmp = document.createElement("canvas");
-            tmp.width = workW;
-            tmp.height = workH;
-            const tctx = tmp.getContext("2d");
-            tctx.clearRect(0, 0, workW, workH);
-            tctx.imageSmoothingEnabled = true;
-            tctx.imageSmoothingQuality = "high";
-            tctx.translate(workW / 2, workH / 2);
-            tctx.rotate(-angleRad);
-            tctx.drawImage(working, -cx, -cy);
-
-            working = refineAndSnapTiltedCard(tmp, estW, estH);
-          }
-          deskewed = true;
-        }
-      }
-
-      // 2. 若無有效 corners_2d，回退使用 axis-aligned box_2d 裁切
-      if (!deskewed && enableCrop && Array.isArray(box2d) && box2d.length === 4) {
+      if (enableCrop && Array.isArray(box2d) && box2d.length === 4) {
         const [ymin, xmin, ymax, xmax] = box2d.map(Number);
         const boxW = xmax - xmin;
         const boxH = ymax - ymin;
@@ -2105,7 +1863,7 @@
           Number.isFinite(ymin) && Number.isFinite(xmin) &&
           Number.isFinite(ymax) && Number.isFinite(xmax) &&
           ymin >= 0 && xmin >= 0 && ymax <= 1000 && xmax <= 1000 &&
-          boxW >= 150 && boxH >= 150 && areaRatio < 0.88
+          boxW >= 150 && boxH >= 150 && areaRatio < 0.92
         ) {
           const pad = 15;
           const py1 = Math.max(0, ymin - pad);
@@ -2147,7 +1905,8 @@
       const w = sourceCanvas.width;
       const h = sourceCanvas.height;
       const diag = Math.hypot(w, h);
-      const scale = (canvasSize * 0.80) / diag;
+      // 讓名片四角剛好內接貼齊 900x900 圓形外框（96% 直徑），避免留白過大
+      const scale = (canvasSize * 0.96) / diag;
       const newW = Math.max(1, Math.round(w * scale));
       const newH = Math.max(1, Math.round(h * scale));
 
@@ -2162,9 +1921,9 @@
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(sourceCanvas, offsetX, offsetY, newW, newH);
-      ctx.strokeStyle = "rgb(220, 220, 220)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(offsetX + 0.5, offsetY + 0.5, newW - 1, newH - 1);
+      ctx.strokeStyle = "rgb(176, 184, 196)";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(offsetX + 2, offsetY + 2, newW - 4, newH - 4);
       const dataUrl = out.toDataURL("image/jpeg", 0.85);
       return { dataUrl, base64: dataUrl.split(",")[1] };
     }
@@ -2177,7 +1936,7 @@
       const pageNum = parseInt(card.photo, 10);
       const rawCanvas = Number.isFinite(pageNum) ? lastCachedCanvases.get(pageNum) : null;
       if (!rawCanvas) return null;
-      const oriented = cropAndOrientCanvas(rawCanvas, card.box_2d, card.rotate_deg, currentRules.autoCrop, card.corners_2d);
+      const oriented = cropAndOrientCanvas(rawCanvas, card.box_2d, card.rotate_deg, currentRules.autoCrop);
       const av = makeInscribedAvatar(oriented, 900);
       card._avatarBase64 = av.base64;
       card._avatarUrl = av.dataUrl;
