@@ -464,6 +464,43 @@
       gap: 6px;
       flex-wrap: wrap;
     }
+    .bg-mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--sub);
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+    .fine-rotate-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 0 0 10px;
+      padding: 7px 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--sub);
+    }
+    .fine-rotate-bar input[type="range"] {
+      flex: 1;
+      min-width: 140px;
+      max-width: 240px;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+    .fine-rotate-val {
+      min-width: 40px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
 
     /* Modals */
     .modal-backdrop {
@@ -717,6 +754,11 @@
           <select id="toolbarFormatSelect" style="width: auto; padding: 6px 10px; font-size: 12.5px;">
             <option value="outlook_v21">🪟 Win 舊版 Outlook (Big5)</option>
             <option value="vcard3_utf8">🍎 Mac / 手機 (UTF-8)</option>
+          </select>
+          <select id="toolbarBgModeSelect" style="width: auto; padding: 6px 10px; font-size: 12.5px; display: none;" title="縮圖背景處理模式（切換後即時重算，不消耗 API）">
+            <option value="auto">🪄 縮圖背景：自動偵測</option>
+            <option value="dark_bg">🌑 縮圖背景：深色桌面拉正</option>
+            <option value="light_scan">📄 縮圖背景：淺色／A4 掃描白底</option>
           </select>
           <button type="button" class="btn btn-brand btn-sm" id="buildEmlBtn">
             📧 一鍵產生 Outlook 附件檔 (.eml)（<span id="dispatchCount">0</span> 筆）
@@ -972,6 +1014,7 @@
       vcfFormat: "outlook_v21",
       embedPhoto: false,
       autoCrop: true,
+      photoBgMode: "auto",
       zip33: true,
       customPrompt: ""
     };
@@ -1187,6 +1230,9 @@
         out: composeVcardFields(atomic, rules || DEFAULT_RULES),
         box_2d: box2d,
         rotate_deg: Number(raw?.rotate_deg) || 0,
+        fine_rotate_deg: Math.max(-45, Math.min(45, Number(raw?.fine_rotate_deg) || 0)),
+        bg_mode: raw?.bg_mode || "inherit",
+        _detected_bg: raw?._detected_bg || "",
         photo: String(raw?.photo || pageNum || "1").trim(),
         _selected: raw?._selected !== undefined ? Boolean(raw._selected) : true,
         _avatarBase64: raw?._avatarBase64 || "",
@@ -1852,7 +1898,7 @@
       return target.toDataURL("image/jpeg", quality).split(",")[1];
     }
 
-    function cropAndOrientCanvas(sourceCanvas, box2d, rotateDeg = 0, enableCrop = true) {
+    function cropBox2dCanvas(sourceCanvas, box2d, enableCrop = true) {
       let working = sourceCanvas;
       if (enableCrop && Array.isArray(box2d) && box2d.length === 4) {
         const [ymin, xmin, ymax, xmax] = box2d.map(Number);
@@ -1885,20 +1931,381 @@
           }
         }
       }
+      return working;
+    }
 
-      const deg = ((Number(rotateDeg) || 0) % 360 + 360) % 360;
-      if (deg === 0) return working;
+    function detectCardBackgroundType(croppedCanvas) {
+      const maxDim = 240;
+      const scale = Math.min(1, maxDim / Math.max(croppedCanvas.width, croppedCanvas.height));
+      const w = Math.max(24, Math.round(croppedCanvas.width * scale));
+      const h = Math.max(24, Math.round(croppedCanvas.height * scale));
+      const tmp = document.createElement("canvas");
+      tmp.width = w;
+      tmp.height = h;
+      const ctx = tmp.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(croppedCanvas, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
 
+      const margin = Math.max(2, Math.round(Math.min(w, h) * 0.06));
+      const edgeSamples = [];
+      let edgeWhiteCount = 0;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const isEdge = x < margin || x >= w - margin || y < margin || y >= h - margin;
+          if (!isEdge) continue;
+          const i = (y * w + x) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          const spread = Math.max(r, g, b) - Math.min(r, g, b);
+          if (r > 224 && g > 224 && b > 224 && spread < 26) edgeWhiteCount++;
+          edgeSamples.push({ r, g, b, luma });
+        }
+      }
+
+      edgeSamples.sort((a, b) => a.luma - b.luma);
+      const midStart = Math.floor(edgeSamples.length * 0.25);
+      const midEnd = Math.max(midStart + 1, Math.floor(edgeSamples.length * 0.75));
+      let sr = 0, sg = 0, sb = 0, sl = 0;
+      for (let k = midStart; k < midEnd; k++) {
+        sr += edgeSamples[k].r;
+        sg += edgeSamples[k].g;
+        sb += edgeSamples[k].b;
+        sl += edgeSamples[k].luma;
+      }
+      const midCount = midEnd - midStart;
+      const bgRgb = [Math.round(sr / midCount), Math.round(sg / midCount), Math.round(sb / midCount)];
+      const edgeMedianLuma = edgeSamples[Math.floor(edgeSamples.length * 0.5)]?.luma || 255;
+      const edgeWhiteRatio = edgeSamples.length ? edgeWhiteCount / edgeSamples.length : 1;
+
+      const cx1 = Math.floor(w * 0.25), cx2 = Math.ceil(w * 0.75);
+      const cy1 = Math.floor(h * 0.25), cy2 = Math.ceil(h * 0.75);
+      const centerSamples = [];
+      for (let y = cy1; y < cy2; y++) {
+        for (let x = cx1; x < cx2; x++) {
+          const i = (y * w + x) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          centerSamples.push({ r, g, b, luma });
+        }
+      }
+      centerSamples.sort((a, b) => a.luma - b.luma);
+      const p70 = centerSamples[Math.floor(centerSamples.length * 0.70)] || { r: 255, g: 255, b: 255, luma: 255 };
+
+      if (edgeWhiteRatio >= 0.52 && edgeMedianLuma >= 220) {
+        return { mode: "scan_white", bgRgb };
+      }
+
+      const lumaDiff = p70.luma - edgeMedianLuma;
+      const rgbDist = Math.hypot(p70.r - bgRgb[0], p70.g - bgRgb[1], p70.b - bgRgb[2]);
+      if (p70.luma >= 158 && lumaDiff >= 45 && rgbDist >= 52) {
+        return { mode: "dark_bg", bgRgb };
+      }
+      return { mode: "light_bg", bgRgb };
+    }
+
+    function morphClose3x3(mask, w, h, passes = 2) {
+      let cur = mask;
+      for (let p = 0; p < passes; p++) {
+        const dil = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            let hit = 0;
+            for (let dy = -1; dy <= 1 && !hit; dy++) {
+              const ny = y + dy;
+              if (ny < 0 || ny >= h) continue;
+              for (let dx = -1; dx <= 1; dx++) {
+                const nx = x + dx;
+                if (nx >= 0 && nx < w && cur[ny * w + nx]) { hit = 1; break; }
+              }
+            }
+            dil[y * w + x] = hit;
+          }
+        }
+        cur = dil;
+      }
+      for (let p = 0; p < passes; p++) {
+        const ero = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            let keep = 1;
+            for (let dy = -1; dy <= 1 && keep; dy++) {
+              const ny = y + dy;
+              if (ny < 0 || ny >= h) { keep = 0; break; }
+              for (let dx = -1; dx <= 1; dx++) {
+                const nx = x + dx;
+                if (nx < 0 || nx >= w || !cur[ny * w + nx]) { keep = 0; break; }
+              }
+            }
+            ero[y * w + x] = keep;
+          }
+        }
+        cur = ero;
+      }
+      return cur;
+    }
+
+    function convexHull2D(points) {
+      if (points.length <= 3) return points;
+      const pts = points.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+      const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+      const lower = [];
+      for (const p of pts) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+        lower.push(p);
+      }
+      const upper = [];
+      for (let i = pts.length - 1; i >= 0; i--) {
+        const p = pts[i];
+        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+        upper.push(p);
+      }
+      lower.pop();
+      upper.pop();
+      return lower.concat(upper);
+    }
+
+    function extractAndDeskewWhiteCard(sourceCanvas, bgRgb) {
+      const maxDim = 320;
+      const scale = Math.min(1, maxDim / Math.max(sourceCanvas.width, sourceCanvas.height));
+      const w = Math.max(32, Math.round(sourceCanvas.width * scale));
+      const h = Math.max(32, Math.round(sourceCanvas.height * scale));
+      const tmp = document.createElement("canvas");
+      tmp.width = w;
+      tmp.height = h;
+      const ctx = tmp.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(sourceCanvas, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
+
+      const bgLuma = 0.299 * bgRgb[0] + 0.587 * bgRgb[1] + 0.114 * bgRgb[2];
+      const minPaperLuma = Math.max(135, bgLuma + 35);
+      const rawMask = new Uint8Array(w * h);
+
+      for (let idx = 0; idx < w * h; idx++) {
+        const i = idx * 4;
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+        const dist = Math.hypot(r - bgRgb[0], g - bgRgb[1], b - bgRgb[2]);
+        if (luma >= minPaperLuma && dist >= 42) {
+          rawMask[idx] = 1;
+        }
+      }
+
+      const mask = morphClose3x3(rawMask, w, h, 2);
+      const visited = new Uint8Array(w * h);
+      const queue = new Int32Array(w * h);
+      let bestComp = null;
+
+      for (let idx = 0; idx < w * h; idx++) {
+        if (!mask[idx] || visited[idx]) continue;
+        let head = 0, tail = 0;
+        queue[tail++] = idx;
+        visited[idx] = 1;
+        const compPixels = [];
+        while (head < tail) {
+          const cur = queue[head++];
+          compPixels.push(cur);
+          const x = cur % w;
+          const y = (cur / w) | 0;
+          if (x > 0 && mask[cur - 1] && !visited[cur - 1]) { visited[cur - 1] = 1; queue[tail++] = cur - 1; }
+          if (x + 1 < w && mask[cur + 1] && !visited[cur + 1]) { visited[cur + 1] = 1; queue[tail++] = cur + 1; }
+          if (y > 0 && mask[cur - w] && !visited[cur - w]) { visited[cur - w] = 1; queue[tail++] = cur - w; }
+          if (y + 1 < h && mask[cur + w] && !visited[cur + w]) { visited[cur + w] = 1; queue[tail++] = cur + w; }
+        }
+        if (!bestComp || compPixels.length > bestComp.length) {
+          bestComp = compPixels;
+        }
+      }
+
+      if (!bestComp) return null;
+      const compAreaRatio = bestComp.length / (w * h);
+      if (compAreaRatio < 0.18 || compAreaRatio > 0.94) return null;
+
+      const compFlag = new Uint8Array(w * h);
+      for (const idx of bestComp) compFlag[idx] = 1;
+      const boundaryPts = [];
+      for (const idx of bestComp) {
+        const x = idx % w;
+        const y = (idx / w) | 0;
+        if (x === 0 || x === w - 1 || y === 0 || y === h - 1 ||
+            !compFlag[idx - 1] || !compFlag[idx + 1] || !compFlag[idx - w] || !compFlag[idx + w]) {
+          boundaryPts.push({ x, y });
+        }
+      }
+
+      const hull = convexHull2D(boundaryPts);
+      if (hull.length < 4) return null;
+
+      let bestRect = null;
+      for (let i = 0; i < hull.length; i++) {
+        const p1 = hull[i];
+        const p2 = hull[(i + 1) % hull.length];
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 1e-3) continue;
+        const ux = dx / len, uy = dy / len;
+        const vx = -uy, vy = ux;
+        let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+        for (const pt of hull) {
+          const u = pt.x * ux + pt.y * uy;
+          const v = pt.x * vx + pt.y * vy;
+          if (u < minU) minU = u;
+          if (u > maxU) maxU = u;
+          if (v < minV) minV = v;
+          if (v > maxV) maxV = v;
+        }
+        const rw = maxU - minU;
+        const rh = maxV - minV;
+        const area = rw * rh;
+        if (!bestRect || area < bestRect.area) {
+          const cu = (minU + maxU) / 2;
+          const cv = (minV + maxV) / 2;
+          bestRect = {
+            area,
+            rw,
+            rh,
+            theta: Math.atan2(uy, ux),
+            cx: cu * ux + cv * vx,
+            cy: cu * uy + cv * vy
+          };
+        }
+      }
+
+      if (!bestRect || bestRect.rw < 20 || bestRect.rh < 20) return null;
+      const longSide = Math.max(bestRect.rw, bestRect.rh);
+      const shortSide = Math.min(bestRect.rw, bestRect.rh);
+      const aspect = longSide / shortSide;
+      const fillRatio = bestComp.length / bestRect.area;
+      if (aspect < 1.10 || aspect > 2.50 || fillRatio < 0.72) return null;
+
+      // 選取落於 (-45°, +45°] 區間的最小旋轉校正角，維持原本橫式或直式方向
+      let rotRad = -bestRect.theta;
+      while (rotRad <= -Math.PI / 4) rotRad += Math.PI / 2;
+      while (rotRad > Math.PI / 4) rotRad -= Math.PI / 2;
+
+      const cosR = Math.cos(rotRad);
+      const sinR = Math.sin(rotRad);
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const pt of hull) {
+        const rx = (pt.x - bestRect.cx) * cosR - (pt.y - bestRect.cy) * sinR;
+        const ry = (pt.x - bestRect.cx) * sinR + (pt.y - bestRect.cy) * cosR;
+        if (rx < minX) minX = rx;
+        if (rx > maxX) maxX = rx;
+        if (ry < minY) minY = ry;
+        if (ry > maxY) maxY = ry;
+      }
+
+      const fullCx = bestRect.cx / scale;
+      const fullCy = bestRect.cy / scale;
+      const spanW = (maxX - minX) / scale;
+      const spanH = (maxY - minY) / scale;
+      const padX = Math.round(spanW * 0.015);
+      const padY = Math.round(spanH * 0.015);
+      const outW = Math.max(24, Math.round(spanW + padX * 2));
+      const outH = Math.max(24, Math.round(spanH + padY * 2));
+      const shiftX = ((minX + maxX) / 2) / scale;
+      const shiftY = ((minY + maxY) / 2) / scale;
+
+      const out = document.createElement("canvas");
+      out.width = outW;
+      out.height = outH;
+      const octx = out.getContext("2d");
+      octx.fillStyle = "#ffffff";
+      octx.fillRect(0, 0, outW, outH);
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = "high";
+      octx.translate(outW / 2 - shiftX, outH / 2 - shiftY);
+      octx.rotate(rotRad);
+      octx.drawImage(sourceCanvas, -fullCx, -fullCy);
+      return out;
+    }
+
+    function enhanceScannedCardCanvas(sourceCanvas) {
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+      const out = document.createElement("canvas");
+      out.width = w;
+      out.height = h;
+      const ctx = out.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(sourceCanvas, 0, 0);
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+
+      const lumaSamples = [];
+      const x1 = Math.floor(w * 0.15), x2 = Math.ceil(w * 0.85);
+      const y1 = Math.floor(h * 0.15), y2 = Math.ceil(h * 0.85);
+      const step = Math.max(1, Math.floor(Math.min(w, h) / 140));
+      for (let y = y1; y < y2; y += step) {
+        for (let x = x1; x < x2; x += step) {
+          const i = (y * w + x) * 4;
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          if (Math.max(r, g, b) - Math.min(r, g, b) < 28) {
+            lumaSamples.push(0.299 * r + 0.587 * g + 0.114 * b);
+          }
+        }
+      }
+      if (lumaSamples.length < 30) return sourceCanvas;
+      lumaSamples.sort((a, b) => a - b);
+      const wp = lumaSamples[Math.floor(lumaSamples.length * 0.88)];
+      if (wp < 200 || wp >= 250) return sourceCanvas;
+
+      const gain = 255 / Math.max(200, wp * 0.975);
+      for (let i = 0; i < d.length; i += 4) {
+        d[i] = Math.min(255, Math.round(d[i] * gain));
+        d[i + 1] = Math.min(255, Math.round(d[i + 1] * gain));
+        d[i + 2] = Math.min(255, Math.round(d[i + 2] * gain));
+      }
+      ctx.putImageData(img, 0, 0);
+      return out;
+    }
+
+    function rotateCanvasArbitrary(sourceCanvas, totalDeg) {
+      const deg = ((Number(totalDeg) || 0) % 360 + 360) % 360;
+      if (Math.abs(deg) < 0.05 || Math.abs(deg - 360) < 0.05) return sourceCanvas;
+
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
       const rot = document.createElement("canvas");
-      const w = working.width;
-      const h = working.height;
-      rot.width = deg === 90 || deg === 270 ? h : w;
-      rot.height = deg === 90 || deg === 270 ? w : h;
+      if (deg === 90 || deg === 270) {
+        rot.width = h;
+        rot.height = w;
+      } else if (deg === 180) {
+        rot.width = w;
+        rot.height = h;
+      } else {
+        const rad = (deg * Math.PI) / 180;
+        const c = Math.abs(Math.cos(rad));
+        const s = Math.abs(Math.sin(rad));
+        rot.width = Math.max(1, Math.round(w * c + h * s));
+        rot.height = Math.max(1, Math.round(w * s + h * c));
+      }
       const rctx = rot.getContext("2d");
+      rctx.fillStyle = "#ffffff";
+      rctx.fillRect(0, 0, rot.width, rot.height);
+      rctx.imageSmoothingEnabled = true;
+      rctx.imageSmoothingQuality = "high";
       rctx.translate(rot.width / 2, rot.height / 2);
       rctx.rotate((deg * Math.PI) / 180);
-      rctx.drawImage(working, -w / 2, -h / 2);
+      rctx.drawImage(sourceCanvas, -w / 2, -h / 2);
       return rot;
+    }
+
+    function cropAndOrientCanvas(sourceCanvas, box2d, rotateDeg = 0, enableCrop = true, fineRotateDeg = 0, bgMode = "auto") {
+      let working = cropBox2dCanvas(sourceCanvas, box2d, enableCrop);
+      const detected = detectCardBackgroundType(working);
+      const effectiveMode = bgMode === "auto" ? detected.mode : bgMode;
+
+      if (effectiveMode === "dark_bg") {
+        const deskewed = extractAndDeskewWhiteCard(working, detected.bgRgb);
+        if (deskewed) working = deskewed;
+      } else if (effectiveMode === "scan_white") {
+        working = enhanceScannedCardCanvas(working);
+      }
+
+      const rotated90 = rotateCanvasArbitrary(working, rotateDeg);
+      const finalCanvas = rotateCanvasArbitrary(rotated90, fineRotateDeg);
+      return { canvas: finalCanvas, detectedBg: detected.mode };
     }
 
     function makeInscribedAvatar(sourceCanvas, canvasSize = 900) {
@@ -1936,7 +2343,16 @@
       const pageNum = parseInt(card.photo, 10);
       const rawCanvas = Number.isFinite(pageNum) ? lastCachedCanvases.get(pageNum) : null;
       if (!rawCanvas) return null;
-      const oriented = cropAndOrientCanvas(rawCanvas, card.box_2d, card.rotate_deg, currentRules.autoCrop);
+      const bgPref = (!card.bg_mode || card.bg_mode === "inherit") ? (currentRules.photoBgMode || "auto") : card.bg_mode;
+      const { canvas: oriented, detectedBg } = cropAndOrientCanvas(
+        rawCanvas,
+        card.box_2d,
+        card.rotate_deg,
+        currentRules.autoCrop,
+        card.fine_rotate_deg || 0,
+        bgPref
+      );
+      card._detected_bg = detectedBg;
       const av = makeInscribedAvatar(oriented, 900);
       card._avatarBase64 = av.base64;
       card._avatarUrl = av.dataUrl;
@@ -2116,6 +2532,7 @@
     const invertSelBtn = $("invertSelBtn");
     const selectedCountBadge = $("selectedCountBadge");
     const toolbarFormatSelect = $("toolbarFormatSelect");
+    const toolbarBgModeSelect = $("toolbarBgModeSelect");
     const dispatchCount = $("dispatchCount");
     const buildEmlBtn = $("buildEmlBtn");
     const downloadZipBtn = $("downloadZipBtn");
@@ -2284,6 +2701,10 @@
       navRuleBadge.textContent = nameLabel;
       inlineRuleDesc.textContent = `${nameLabel} · ${photoLabel} · ${encLabel}`;
       if (toolbarFormatSelect) toolbarFormatSelect.value = currentRules.vcfFormat || "outlook_v21";
+      if (toolbarBgModeSelect) {
+        toolbarBgModeSelect.style.display = currentRules.embedPhoto ? "" : "none";
+        toolbarBgModeSelect.value = currentRules.photoBgMode || "auto";
+      }
     }
 
     function renderBlockBuilders() {
@@ -2601,6 +3022,8 @@
           ...(c._atomic || c),
           box_2d: c.box_2d,
           rotate_deg: c.rotate_deg,
+          fine_rotate_deg: Number(c.fine_rotate_deg) || 0,
+          bg_mode: c.bg_mode || "inherit",
           photo: c.photo
         })),
         null,
@@ -2676,7 +3099,36 @@
         const actions = document.createElement("div");
         actions.className = "contact-head-actions";
 
-        if (currentRules.embedPhoto && lastCachedCanvases.has(parseInt(card.photo, 10))) {
+        const hasCachedCanvas = currentRules.embedPhoto && lastCachedCanvases.has(parseInt(card.photo, 10));
+        const detectedLabelMap = {
+          dark_bg: "深色拉正",
+          scan_white: "A4掃描白底",
+          light_bg: "淺色安全裁切"
+        };
+        let bgSelEl = null;
+        if (hasCachedCanvas) {
+          bgSelEl = document.createElement("select");
+          bgSelEl.className = "bg-mode-pill";
+          bgSelEl.style.width = "auto";
+          const detectedText = detectedLabelMap[card._detected_bg] || "自動";
+          bgSelEl.innerHTML = `
+            <option value="inherit">跟隨全域（${detectedText}）</option>
+            <option value="dark_bg">🌑 強制深色拉正</option>
+            <option value="light_scan">📄 強制安全白底</option>
+          `;
+          bgSelEl.value = card.bg_mode || "inherit";
+          bgSelEl.title = "切換此張名片大頭照去背/裁切模式";
+          bgSelEl.addEventListener("change", async () => {
+            card.bg_mode = bgSelEl.value;
+            card._avatarDirty = true;
+            const av = await ensureCardAvatar(card);
+            if (av && imgEl) imgEl.src = av.dataUrl;
+            const inhOpt = bgSelEl.querySelector('option[value="inherit"]');
+            if (inhOpt) inhOpt.textContent = `跟隨全域（${detectedLabelMap[card._detected_bg] || "自動"}）`;
+            syncJsonTextarea();
+          });
+          actions.appendChild(bgSelEl);
+
           const rotBtn = document.createElement("button");
           rotBtn.type = "button";
           rotBtn.className = "btn btn-sm btn-ghost";
@@ -2738,6 +3190,54 @@
 
         head.appendChild(actions);
         cardEl.appendChild(head);
+
+        if (hasCachedCanvas) {
+          const fineBar = document.createElement("div");
+          fineBar.className = "fine-rotate-bar";
+
+          const fineLbl = document.createElement("span");
+          fineLbl.textContent = "📐 角度微調：";
+          fineBar.appendChild(fineLbl);
+
+          const slider = document.createElement("input");
+          slider.type = "range";
+          slider.min = "-45";
+          slider.max = "45";
+          slider.step = "1";
+          slider.value = String(Number(card.fine_rotate_deg) || 0);
+          fineBar.appendChild(slider);
+
+          const valSpan = document.createElement("span");
+          valSpan.className = "fine-rotate-val";
+          const fmtDeg = v => (v > 0 ? `+${v}°` : `${v}°`);
+          valSpan.textContent = fmtDeg(Number(card.fine_rotate_deg) || 0);
+          fineBar.appendChild(valSpan);
+
+          const resetFineBtn = document.createElement("button");
+          resetFineBtn.type = "button";
+          resetFineBtn.className = "btn btn-sm btn-ghost";
+          resetFineBtn.textContent = "歸零";
+          fineBar.appendChild(resetFineBtn);
+
+          let fineRaf = 0;
+          const applyFineDeg = degVal => {
+            const clamped = Math.max(-45, Math.min(45, Number(degVal) || 0));
+            card.fine_rotate_deg = clamped;
+            slider.value = String(clamped);
+            valSpan.textContent = fmtDeg(clamped);
+            card._avatarDirty = true;
+            if (fineRaf) cancelAnimationFrame(fineRaf);
+            fineRaf = requestAnimationFrame(async () => {
+              const av = await ensureCardAvatar(card);
+              if (av && imgEl) imgEl.src = av.dataUrl;
+              syncJsonTextarea();
+            });
+          };
+
+          slider.addEventListener("input", () => applyFineDeg(slider.value));
+          resetFineBtn.addEventListener("click", () => applyFineDeg(0));
+          cardEl.appendChild(fineBar);
+        }
 
         // Editable WYSIWYG VCF Fields Grid (13 standard fields)
         const grid = document.createElement("div");
@@ -2843,6 +3343,20 @@
       currentRules.vcfFormat = toolbarFormatSelect.value;
       onRulesChanged();
     });
+
+    if (toolbarBgModeSelect) {
+      toolbarBgModeSelect.addEventListener("change", async () => {
+        currentRules.photoBgMode = toolbarBgModeSelect.value;
+        currentCards.forEach(c => { c._avatarDirty = true; });
+        await onRulesChanged();
+        const modeNames = {
+          auto: "自動偵測背景",
+          dark_bg: "深色桌面自動拉正",
+          light_scan: "淺色／A4 掃描白底安全裁切"
+        };
+        setStatus(`🖼️ 已套用「${modeNames[currentRules.photoBgMode] || currentRules.photoBgMode}」並即時重算縮圖`, "success");
+      });
+    }
 
     buildEmlBtn.addEventListener("click", () => {
       const sel = getSelectedCards();
